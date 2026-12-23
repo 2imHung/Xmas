@@ -91,54 +91,10 @@ renderer.shadowMap.needsUpdate = true;
 container.appendChild(renderer.domElement);
 
 // ============================================================================
-// Team 5 (Lighting & VFX) + Team 6 (Web Audio + Optional BSL/Complementary Shader)
+// Team 5 (Lighting & VFX) + Team 6 (Web Audio — Direct Render for 60 FPS)
 // ============================================================================
 const fx = createLightingAndFX(THREE, scene, renderer);
 const audio = createSoundEngine();
-
-let post = null;
-let bslShaderEnabled = false;
-
-function setBslShaderMode(enabled) {
-  bslShaderEnabled = !!enabled;
-  try { localStorage.setItem('tm_shader_mode', bslShaderEnabled ? 'bsl' : 'fast'); } catch {}
-  if (bslShaderEnabled && !post) {
-    post = createPostProcessing(
-      THREE,
-      renderer,
-      scene,
-      camera,
-      EffectComposer,
-      RenderPass,
-      UnrealBloomPass,
-      OutputPass
-    );
-    if (post && post.bloomPass) {
-      post.bloomPass.strength = 0.42;
-      post.bloomPass.radius = 0.65;
-      post.bloomPass.threshold = 0.78;
-    }
-  }
-  renderer.setPixelRatio(bslShaderEnabled ? Math.min(window.devicePixelRatio, 1.35) : 1);
-  renderer.toneMappingExposure = bslShaderEnabled ? 1.14 : 1.06;
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  if (post) post.resize(window.innerWidth, window.innerHeight);
-  if (fx?.setHighShader) fx.setHighShader(bslShaderEnabled);
-
-  const btn = document.getElementById('btn-shader-mode');
-  if (btn) {
-    btn.textContent = bslShaderEnabled ? '✨ Shader: BSL' : '✨ Shader: Mượt';
-    btn.classList.toggle('active-mode', bslShaderEnabled);
-  }
-}
-
-const btnShaderMode = document.getElementById('btn-shader-mode');
-if (btnShaderMode) {
-  btnShaderMode.addEventListener('click', () => setBslShaderMode(!bslShaderEnabled));
-}
-try {
-  if (localStorage.getItem('tm_shader_mode') === 'bsl') setBslShaderMode(true);
-} catch {}
 
 // ============================================================================
 // Team 3a (Target Media HQ) + Team 3b (Rigged Santa, Staff & Luxury Card)
@@ -691,6 +647,13 @@ const onlineCountEl = document.getElementById('online-count');
 const btnSnowMode = document.getElementById('btn-snow-mode');
 const snowPlayerNameInput = document.getElementById('snow-player-name');
 const btnBrushTreeQuick = document.getElementById('btn-brush-tree-quick');
+const snowFullBanner = document.getElementById('snow-full-banner');
+let snowFullShown = false;
+if (snowFullBanner) {
+  snowFullBanner.addEventListener('click', () => {
+    snowGame.setSnowMode(true);
+  });
+}
 
 const snowGame = createSnowClearGame({
   THREE,
@@ -794,7 +757,6 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  if (post && bslShaderEnabled) post.resize(w, h);
 });
 
 // ============================================================================
@@ -814,6 +776,16 @@ function animate() {
   }
   if (snowGame) {
     snowGame.update(now, dt);
+  }
+  if (snowFullBanner && fx?.getSnowFullness) {
+    const fullness = fx.getSnowFullness();
+    if (!snowFullShown && fullness >= 0.75) {
+      snowFullShown = true;
+      snowFullBanner.style.display = 'block';
+    } else if (snowFullShown && fullness < 0.58) {
+      snowFullShown = false;
+      snowFullBanner.style.display = 'none';
+    }
   }
 
   if (!experienceStarted) {
@@ -853,11 +825,7 @@ function animate() {
     }
   }
 
-  if (bslShaderEnabled && post) {
-    post.composer.render();
-  } else {
-    renderer.render(scene, camera);
-  }
+  renderer.render(scene, camera);
 }
 
 animate();

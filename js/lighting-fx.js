@@ -77,79 +77,6 @@ export function createLightingAndFX(THREE, scene, renderer) {
     volumetricHalos.push({ sp, mat, baseOp: h.op, baseS: h.s, phase: h.phase });
   });
 
-  // Complementary / BSL Shader FX Group (toggled via ✨ Shader: BSL for strong PCs)
-  const bslShaderGroup = new THREE.Group();
-  bslShaderGroup.visible = false;
-
-  // 1) Volumetric diagonal moonlight god-rays slanting down from the moon
-  const rayCanvas = document.createElement('canvas');
-  rayCanvas.width = 128;
-  rayCanvas.height = 512;
-  const rCtx = rayCanvas.getContext('2d');
-  const rGradY = rCtx.createLinearGradient(0, 0, 0, 512);
-  rGradY.addColorStop(0.0, 'rgba(190, 220, 255, 0)');
-  rGradY.addColorStop(0.18, 'rgba(190, 225, 255, 0.22)');
-  rGradY.addColorStop(0.65, 'rgba(165, 210, 255, 0.08)');
-  rGradY.addColorStop(1.0, 'rgba(140, 195, 255, 0)');
-  rCtx.fillStyle = rGradY;
-  rCtx.fillRect(0, 0, 128, 512);
-  rCtx.globalCompositeOperation = 'destination-in';
-  const rGradX = rCtx.createLinearGradient(0, 0, 128, 0);
-  rGradX.addColorStop(0.0, 'rgba(255,255,255,0)');
-  rGradX.addColorStop(0.5, 'rgba(255,255,255,1)');
-  rGradX.addColorStop(1.0, 'rgba(255,255,255,0)');
-  rCtx.fillStyle = rGradX;
-  rCtx.fillRect(0, 0, 128, 512);
-  const godRayTex = new THREE.CanvasTexture(rayCanvas);
-  godRayTex.colorSpace = THREE.SRGBColorSpace;
-
-  const godRayMat = new THREE.MeshBasicMaterial({
-    map: godRayTex,
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    fog: false,
-  });
-  [
-    { x: -10, y: 12, z: -14, w: 6.5, h: 30, rz: -0.34 },
-    { x: -3, y: 13, z: -16, w: 8.0, h: 32, rz: -0.32 },
-    { x: 5, y: 12, z: -15, w: 6.0, h: 28, rz: -0.35 },
-  ].forEach((cfg) => {
-    const ray = new THREE.Mesh(new THREE.PlaneGeometry(cfg.w, cfg.h), godRayMat);
-    ray.position.set(cfg.x, cfg.y, cfg.z);
-    ray.rotation.z = cfg.rz;
-    bslShaderGroup.add(ray);
-  });
-
-  // 2) Twinkling diamond snow-glint sparkles across the snowbanks (Complementary signature!)
-  const glintCount = 160;
-  const glintPos = new Float32Array(glintCount * 3);
-  for (let i = 0; i < glintCount; i++) {
-    glintPos[i * 3] = (Math.random() - 0.5) * 32;
-    glintPos[i * 3 + 1] = 0.22 + Math.random() * 0.55;
-    glintPos[i * 3 + 2] = 3.2 + Math.random() * 14;
-  }
-  const glintGeo = new THREE.BufferGeometry();
-  glintGeo.setAttribute('position', new THREE.BufferAttribute(glintPos, 3));
-  const glintMat = new THREE.PointsMaterial({
-    map: sparkTex,
-    color: 0xe0f2fe,
-    size: 0.34,
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const glintPoints = new THREE.Points(glintGeo, glintMat);
-  bslShaderGroup.add(glintPoints);
-  scene.add(bslShaderGroup);
-
-  function setHighShader(enabled) {
-    bslShaderGroup.visible = !!enabled;
-  }
-
   // --------------------------------------------------------------------------
   // 1. Procedural Pixar twilight IBL (PMREM)
   // --------------------------------------------------------------------------
@@ -1604,10 +1531,6 @@ export function createLightingAndFX(THREE, scene, renderer) {
       h.sp.scale.set(h.baseS * breathe, h.baseS * breathe, 1);
       h.mat.opacity = h.baseOp * (0.94 + Math.sin(t * 2.4 + h.phase) * 0.06);
     }
-    if (bslShaderGroup.visible) {
-      glintMat.opacity = 0.55 + Math.sin(t * 3.8) * 0.35;
-      godRayMat.opacity = 0.58 + Math.sin(t * 0.7) * 0.14;
-    }
 
     // Aurora Borealis shader time
     for (let i = 0; i < auroraMaterials.length; i++) {
@@ -1735,6 +1658,34 @@ export function createLightingAndFX(THREE, scene, renderer) {
     }
   }
 
+  function sampleSnowHeightAt(wx, wz) {
+    let bestY = 0;
+    for (let s = 0; s < snowSurfaces.length; s++) {
+      const surf = snowSurfaces[s];
+      if (surf.baseY > 2.0) continue; // ground/sidewalk/porch surfaces only
+      if (!surf.contains(wx, wz)) continue;
+      const y = surf.baseY + surf.sampleHeight(wx, wz);
+      if (y > bestY) bestY = y;
+    }
+    return bestY;
+  }
+
+  function getSnowFullness() {
+    // Measure average snow fullness across the front sidewalk & porch hero zone
+    const sidewalk = snowSurfaces[1];
+    if (!sidewalk) return 0;
+    const samples = [
+      [-4.0, 5.2], [-2.0, 5.2], [0.0, 5.2], [2.0, 5.2], [4.0, 5.2],
+      [-1.5, 3.8], [0.0, 3.8], [1.5, 3.8],
+    ];
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const [sx, sz] = samples[i];
+      sum += Math.min(1, sidewalk.sampleHeight(sx, sz) / Math.max(0.01, sidewalk.maxHeight));
+    }
+    return sum / samples.length;
+  }
+
   return {
     update,
     triggerCelebrationFireworks,
@@ -1744,7 +1695,8 @@ export function createLightingAndFX(THREE, scene, renderer) {
     spawnSnowSpray,
     setCompanyTree,
     hydrateWorldState,
-    setHighShader,
+    sampleSnowHeightAt,
+    getSnowFullness,
     lights: { hemiLight, moonRimLight, warmKeyLight, fireworkLight },
     moonGroup
   };

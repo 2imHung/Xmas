@@ -421,6 +421,12 @@ export function createAnimator(THREE) {
     let justPovReady = false;
     let phase = 1;
 
+    // Dynamically rest the falling card on top of the real current snow layer at the porch
+    if (fx && typeof fx.sampleSnowHeightAt === 'function') {
+      const snowTopY = fx.sampleSnowHeightAt(CARD_GROUND.x, CARD_GROUND.z);
+      CARD_GROUND.y = Math.max(0.28, snowTopY + 0.045);
+    }
+
     if (t < DROP_TIME && !isPovReady) {
       phase = 1;
       // Show the card briefly inside Santa's hand during reach/toss (1.9s -> 2.4s)

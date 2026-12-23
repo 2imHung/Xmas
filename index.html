@@ -767,12 +767,16 @@
   <header class="top-hud" style="justify-content:flex-end;">
     <div class="hud-actions" id="hud-actions">
       <span class="hud-btn" id="online-badge" style="cursor:default;pointer-events:none;background:rgba(16,185,129,0.22);border-color:rgba(110,231,183,0.45);">👥 <span id="online-count">1</span> online</span>
-      <button class="hud-btn" id="btn-shader-mode" type="button" title="Bật/tắt chế độ Shader đẹp kiểu Complementary/BSL">✨ Shader: Mượt</button>
       <button class="hud-btn" id="btn-snow-mode" type="button">❄️ Dọn tuyết</button>
       <button class="hud-btn" id="btn-decorate-tree" type="button">🎄 Trang trí</button>
       <button class="hud-btn" id="btn-replay" type="button">↻ Xem lại</button>
     </div>
   </header>
+
+  <!-- Snow-Full Notification Banner -->
+  <button id="snow-full-banner" type="button" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 18px;border-radius:999px;border:1.5px solid rgba(186,230,253,0.75);background:linear-gradient(135deg,rgba(15,23,42,0.88),rgba(30,58,138,0.88));color:#e0f2fe;font-family:inherit;font-size:0.86rem;font-weight:800;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,0.4);backdrop-filter:blur(10px);white-space:nowrap;">
+    ❄️ Tuyết đã dày rồi, hãy dọn tuyết nào!
+  </button>
 
   <!-- Co-op Snow-Clearing Mini-Game Toolbar -->
   <div class="snow-toolbar" id="snow-toolbar">
