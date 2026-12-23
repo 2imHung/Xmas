@@ -26,40 +26,47 @@ const SCARF_COLORS = {
 
 function createAvatarBadge(THREE, name, hp = 5, dead = false) {
   const c = document.createElement('canvas');
-  c.width = 320;
-  c.height = 96;
+  c.width = 440;
+  c.height = 128;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = dead ? 'rgba(30, 58, 138, 0.88)' : 'rgba(15, 23, 42, 0.84)';
+  // High-contrast pill with crisp gold border
+  ctx.fillStyle = dead ? 'rgba(15, 38, 86, 0.94)' : 'rgba(8, 13, 28, 0.92)';
   ctx.strokeStyle = dead ? '#7dd3fc' : '#ffd166';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.roundRect(12, 8, 296, 80, 20);
+  ctx.roundRect(12, 10, 416, 108, 28);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#fff9ec';
-  ctx.font = '800 24px "Nunito", "Segoe UI", Arial, sans-serif';
+  // Bold readable player name with subtle dark drop-shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 34px "Nunito", "Segoe UI", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText((name || 'Thành viên TM').slice(0, 18), 160, 32);
+  ctx.fillText((name || 'Thành viên TM').slice(0, 18), 220, 44);
+  ctx.restore();
 
-  ctx.font = '700 22px "Segoe UI Emoji", Arial, sans-serif';
+  ctx.font = '800 28px "Segoe UI Emoji", Arial, sans-serif';
   if (dead) {
-    ctx.fillStyle = '#bae6fd';
-    ctx.fillText('🥶 Đóng băng... hồi sinh!', 160, 64);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillText('🥶 Đóng băng... hồi sinh!', 220, 88);
   } else {
     const hearts = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, 5 - hp));
-    ctx.fillText(hearts, 160, 64);
+    ctx.fillText(hearts, 220, 88);
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sp = new THREE.Sprite(mat);
-  sp.scale.set(1.55, 0.46, 1);
-  sp.position.set(0, 2.05, 0);
-  sp.renderOrder = 25;
+  sp.scale.set(2.15, 0.62, 1);
+  sp.position.set(0, 2.18, 0);
+  sp.renderOrder = 30;
   return sp;
 }
 
@@ -68,6 +75,7 @@ function createSledMesh(THREE) {
   const woodMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 });
   const deckMat = new THREE.MeshStandardMaterial({ color: 0xd4a36a, roughness: 0.55 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.8 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.7 });
 
   // Slatted wooden sled deck
   const deck = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 1.32), deckMat);
@@ -103,6 +111,98 @@ function createSledMesh(THREE) {
   bar.position.set(0, 0.34, 0.64);
   sled.add(bar);
 
+  // =========================================================================
+  // Cute Chibi Reindeer (Rudolph) pulling the sled in front!
+  // =========================================================================
+  const deer = new THREE.Group();
+  deer.position.set(0, 0, 1.38);
+  const furMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 });
+  const bellyMat = new THREE.MeshStandardMaterial({ color: 0xd9b38c, roughness: 0.75 });
+  const hoofMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.6 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xff1111, emissiveIntensity: 0.85, roughness: 0.25 });
+  const antlerMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.7 });
+
+  // Torso & belly
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.20, 0.44, 6, 10), furMat);
+  body.rotation.x = Math.PI / 2;
+  body.position.set(0, 0.56, 0);
+  deer.add(body);
+
+  // Festive red collar + jingle bell
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 6, 12), woodMat);
+  collar.rotation.x = Math.PI * 0.35;
+  collar.position.set(0, 0.66, 0.22);
+  deer.add(collar);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), goldMat);
+  bell.position.set(0, 0.54, 0.34);
+  deer.add(bell);
+
+  // Neck + Head + Glowing Rudolph Nose
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 0.32, 8), furMat);
+  neck.position.set(0, 0.76, 0.26);
+  neck.rotation.x = 0.25;
+  deer.add(neck);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), furMat);
+  head.position.set(0, 0.94, 0.34);
+  deer.add(head);
+
+  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), bellyMat);
+  snout.scale.set(1, 0.8, 1.35);
+  snout.position.set(0, 0.90, 0.48);
+  deer.add(snout);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), noseMat);
+  nose.position.set(0, 0.92, 0.59);
+  deer.add(nose);
+
+  // Eyes & Antlers
+  [-0.08, 0.08].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), hoofMat);
+    eye.position.set(side, 0.98, 0.46);
+    deer.add(eye);
+
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.32, 6), antlerMat);
+    ant.position.set(side * 1.15, 1.16, 0.30);
+    ant.rotation.z = -side * 3.8;
+    ant.rotation.x = -0.2;
+    deer.add(ant);
+    const prong = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.14, 5), antlerMat);
+    prong.position.set(side * 1.65, 1.24, 0.34);
+    prong.rotation.z = side * 3.2;
+    deer.add(prong);
+  });
+
+  // Fluffy white tail
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  tail.position.set(0, 0.64, -0.32);
+  deer.add(tail);
+
+  // 4 Galloping Legs
+  const reindeerLegs = [];
+  [
+    [-0.12, 0.22],
+    [0.12, 0.22],
+    [-0.12, -0.22],
+    [0.12, -0.22],
+  ].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.46, 6), furMat);
+    leg.position.set(lx, 0.24, lz);
+    deer.add(leg);
+    reindeerLegs.push(leg);
+  });
+
+  sled.add(deer);
+
+  // Two golden harness reins connecting reindeer collar back to sled front
+  [-0.22, 0.22].forEach((rx) => {
+    const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.92, 6), goldMat);
+    rein.rotation.x = Math.PI / 2 - 0.18;
+    rein.position.set(rx, 0.48, 1.02);
+    sled.add(rein);
+  });
+
+  sled.userData.reindeerLegs = reindeerLegs;
   return sled;
 }
 
@@ -403,6 +503,38 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     if (fx?.spawnSnowSpray) fx.spawnSnowSpray(sm.x, yBase + 0.8, sm.z, 18);
   }
 
+  function shatterSnowmanAtIndex(idx, broadcast = false) {
+    const sm = snowmen[idx];
+    if (!sm) return;
+    const p = sm.mesh.position;
+    if (fx?.spawnSnowSpray) fx.spawnSnowSpray(p.x, p.y + 0.85, p.z, 32);
+    scene.remove(sm.mesh);
+    snowmanIds.delete(sm.id);
+    snowmen.splice(idx, 1);
+    if (broadcast) {
+      net.postAction({ type: 'destroy_snowman', snowmanId: sm.id, x: Number(p.x.toFixed(2)), z: Number(p.z.toFixed(2)) });
+    }
+  }
+
+  function destroySnowmenNear(wx, wz, radius = 1.05, broadcast = false) {
+    for (let i = snowmen.length - 1; i >= 0; i--) {
+      const sp = snowmen[i].mesh.position;
+      if (Math.hypot(sp.x - wx, sp.z - wz) <= radius) {
+        shatterSnowmanAtIndex(i, broadcast);
+      }
+    }
+  }
+
+  // Hook snow-clearing so shoveling/raking over a snowman shatters & clears it too!
+  if (fx && typeof fx.clear === 'function' && !fx._snowmanWrapped) {
+    const origClear = fx.clear.bind(fx);
+    fx.clear = (wx, wy, wz, radius, strength, surfIdx) => {
+      destroySnowmenNear(wx, wz, (radius || 0.9) + 0.35, true);
+      return origClear(wx, wy, wz, radius, strength, surfIdx);
+    };
+    fx._snowmanWrapped = true;
+  }
+
   function buildSnowmanHere() {
     if (!playMode || dead) return;
     const fxX = localPos.x + Math.sin(localRotY) * 1.15;
@@ -514,6 +646,19 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     });
   });
   net.onServerEvent('build_snowman', (sm) => spawnSnowman(sm));
+  net.onServerEvent('destroy_snowman', (d) => {
+    for (let i = snowmen.length - 1; i >= 0; i--) {
+      const s = snowmen[i];
+      if ((d.snowmanId && s.id === d.snowmanId) || Math.hypot(s.mesh.position.x - d.x, s.mesh.position.z - d.z) < 1.15) {
+        shatterSnowmanAtIndex(i, false);
+      }
+    }
+  });
+  net.onServerEvent('clear', (d) => {
+    if (d && typeof d.wx === 'number' && typeof d.wz === 'number') {
+      destroySnowmenNear(d.wx, d.wz, (d.radius || 0.9) + 0.35, false);
+    }
+  });
   net.onServerEvent('hit_player', (d) => {
     if (d.targetId === playerId && playMode && !dead) {
       hp = Math.max(0, hp - 1);
@@ -798,14 +943,28 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
           localAvatar.userData.rightLeg.rotation.x = 0;
         }
 
-        // Sled snow spray trail when gliding fast!
-        if (onSled && speed > 1.5) {
-          sledTrailTimer += dt;
-          if (sledTrailTimer > 0.08) {
-            sledTrailTimer = 0;
-            if (fx?.spawnSnowSpray) {
-              fx.spawnSnowSpray(localPos.x - Math.sin(localRotY) * 0.5, localPos.y + 0.05, localPos.z - Math.cos(localRotY) * 0.5, 4);
+        // Sled snow spray trail + reindeer galloping + smash snowmen on collision!
+        if (onSled) {
+          const rLegs = localAvatar.userData.sled?.userData?.reindeerLegs;
+          if (rLegs && rLegs.length === 4) {
+            const gallop = speed > 0.3 ? Math.sin(now * 16) * 0.55 : 0;
+            rLegs[0].rotation.x = gallop;
+            rLegs[1].rotation.x = gallop * 0.85;
+            rLegs[2].rotation.x = -gallop;
+            rLegs[3].rotation.x = -gallop * 0.85;
+          }
+          if (speed > 1.5) {
+            sledTrailTimer += dt;
+            if (sledTrailTimer > 0.08) {
+              sledTrailTimer = 0;
+              if (fx?.spawnSnowSpray) {
+                fx.spawnSnowSpray(localPos.x - Math.sin(localRotY) * 0.5, localPos.y + 0.05, localPos.z - Math.cos(localRotY) * 0.5, 4);
+              }
             }
+            // Smash any snowman hit by the reindeer/sled!
+            const hitX = localPos.x + Math.sin(localRotY) * 0.85;
+            const hitZ = localPos.z + Math.cos(localRotY) * 0.85;
+            destroySnowmenNear(hitX, hitZ, 1.15, true);
           }
         }
 
@@ -895,6 +1054,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     toggleViewMode,
     toggleSled,
     buildSnowmanHere,
+    destroySnowmenNear,
     setOutfit,
     getOutfit: () => outfit,
     refreshLocalBadge,

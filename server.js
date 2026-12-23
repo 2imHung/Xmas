@@ -276,6 +276,17 @@ const server = http.createServer((req, res) => {
           if (worldState.snowmen.length > 25) worldState.snowmen = worldState.snowmen.slice(-25);
           worldDirty = true;
           broadcast('build_snowman', sm, id);
+        } else if (msg.type === 'destroy_snowman') {
+          const smId = String(msg.snowmanId || '').slice(0, 48);
+          const wx = Number(msg.x);
+          const wz = Number(msg.z);
+          worldState.snowmen = worldState.snowmen.filter((s) => {
+            if (smId && s.id === smId) return false;
+            if (!Number.isNaN(wx) && !Number.isNaN(wz) && Math.hypot(s.x - wx, s.z - wz) < 1.15) return false;
+            return true;
+          });
+          worldDirty = true;
+          broadcast('destroy_snowman', { snowmanId: smId, x: wx, z: wz }, id);
         } else if (msg.type === 'ornament' && msg.item) {
           const item = {
             type: String(msg.item.type || 'star').slice(0, 24),
