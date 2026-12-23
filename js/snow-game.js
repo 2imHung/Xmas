@@ -325,6 +325,8 @@ export function createSnowClearGame({
   // Real-time SSE + POST sync (gracefully no-ops if static server)
   let serverOnline = false;
   let lastCursorSend = 0;
+  const extraListeners = [];
+  let cachedInitData = null;
 
   function postAction(payload) {
     if (!serverOnline) return;
@@ -333,6 +335,21 @@ export function createSnowClearGame({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: playerId, ...payload }),
     }).catch(() => {});
+  }
+
+  function onServerEvent(eventName, handler) {
+    extraListeners.push({ eventName, handler });
+    if (eventName === 'init' && cachedInitData) {
+      handler(cachedInitData);
+    }
+  }
+
+  function dispatchExtra(eventName, data) {
+    for (let i = 0; i < extraListeners.length; i++) {
+      if (extraListeners[i].eventName === eventName) {
+        try { extraListeners[i].handler(data); } catch {}
+      }
+    }
   }
 
   function connectRealtime() {
@@ -347,6 +364,7 @@ export function createSnowClearGame({
       es.addEventListener('init', (ev) => {
         serverOnline = true;
         const data = JSON.parse(ev.data || '{}');
+        cachedInitData = data;
         if (onOnlineCount) onOnlineCount(data.onlineCount || 1);
         (data.players || []).forEach(upsertRemotePlayer);
         if (Array.isArray(data.ornaments) && onRemoteOrnament) {
@@ -355,16 +373,24 @@ export function createSnowClearGame({
         if (data.world && fx?.hydrateWorldState) {
           fx.hydrateWorldState(data.world);
         }
+        dispatchExtra('init', data);
       });
       es.addEventListener('join', (ev) => {
         const data = JSON.parse(ev.data || '{}');
         if (data.player) upsertRemotePlayer(data.player);
         if (onOnlineCount && data.onlineCount) onOnlineCount(data.onlineCount);
+        dispatchExtra('join', data);
       });
       es.addEventListener('leave', (ev) => {
         const data = JSON.parse(ev.data || '{}');
         if (data.id) removeRemotePlayer(data.id);
         if (onOnlineCount && data.onlineCount !== undefined) onOnlineCount(data.onlineCount);
+        dispatchExtra('leave', data);
+      });
+      ['avatar_move', 'throw_snowball', 'hit_player', 'build_snowman'].forEach((evt) => {
+        es.addEventListener(evt, (ev) => {
+          try { dispatchExtra(evt, JSON.parse(ev.data || '{}')); } catch {}
+        });
       });
       es.addEventListener('cursor', (ev) => {
         const p = JSON.parse(ev.data || '{}');
@@ -624,5 +650,11 @@ export function createSnowClearGame({
     brushCompanyTree,
     sendOrnament,
     update,
+    getNetwork: () => ({
+      playerId,
+      postAction,
+      onServerEvent,
+      getPlayerName: () => playerName,
+    }),
   };
 }

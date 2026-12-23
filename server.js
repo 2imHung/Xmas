@@ -40,6 +40,7 @@ function loadWorldState() {
           treeSnowLevel: Math.max(0, Math.min(1, Number(w.treeSnowLevel) || 0)),
           lastTickAt: Number(w.lastTickAt) || Date.now(),
           clears: Array.isArray(w.clears) ? w.clears.slice(-450) : [],
+          snowmen: Array.isArray(w.snowmen) ? w.snowmen.slice(-25) : [],
         };
       }
     }
@@ -49,6 +50,7 @@ function loadWorldState() {
     treeSnowLevel: 0.15,
     lastTickAt: Date.now(),
     clears: [],
+    snowmen: [],
   };
 }
 
@@ -157,6 +159,7 @@ const server = http.createServer((req, res) => {
         globalSnowAge,
         treeSnowLevel: worldState.treeSnowLevel,
         clears: worldState.clears,
+        snowmen: worldState.snowmen,
       },
     });
 
@@ -226,6 +229,53 @@ const server = http.createServer((req, res) => {
           worldState.treeSnowLevel = Math.max(0, worldState.treeSnowLevel - amount);
           worldDirty = true;
           broadcast('brush_tree', { id, amount, treeSnowLevel: worldState.treeSnowLevel }, id);
+        } else if (msg.type === 'avatar_move') {
+          if (entry) {
+            if (msg.name) entry.player.name = String(msg.name).slice(0, 28);
+            entry.player.avatar = {
+              active: !!msg.active,
+              x: Number(msg.x) || 0,
+              y: Number(msg.y) || 0.2,
+              z: Number(msg.z) || 6,
+              rotY: Number(msg.rotY) || 0,
+              hp: Math.max(0, Math.min(5, Number(msg.hp ?? 5))),
+              dead: !!msg.dead,
+              onSled: !!msg.onSled,
+              outfit: msg.outfit && typeof msg.outfit === 'object' ? msg.outfit : null,
+            };
+            broadcast('avatar_move', { id, name: entry.player.name, color: entry.player.color, avatar: entry.player.avatar }, id);
+          }
+        } else if (msg.type === 'throw_snowball') {
+          broadcast(
+            'throw_snowball',
+            {
+              id,
+              name: entry?.player?.name || 'Thành viên TM',
+              sx: Number(msg.sx) || 0,
+              sy: Number(msg.sy) || 1.2,
+              sz: Number(msg.sz) || 6,
+              vx: Number(msg.vx) || 0,
+              vy: Number(msg.vy) || 2,
+              vz: Number(msg.vz) || -10,
+            },
+            id
+          );
+        } else if (msg.type === 'hit_player') {
+          const targetId = String(msg.targetId || '').slice(0, 32);
+          const attackerName = entry?.player?.name || String(msg.attackerName || 'Thành viên TM').slice(0, 28);
+          broadcast('hit_player', { id, targetId, attackerName }, null);
+        } else if (msg.type === 'build_snowman') {
+          const sm = {
+            id: `sm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+            x: Number(msg.x) || 0,
+            z: Number(msg.z) || 6,
+            rotY: Number(msg.rotY) || 0,
+            by: entry?.player?.name || 'Thành viên TM',
+          };
+          worldState.snowmen.push(sm);
+          if (worldState.snowmen.length > 25) worldState.snowmen = worldState.snowmen.slice(-25);
+          worldDirty = true;
+          broadcast('build_snowman', sm, id);
         } else if (msg.type === 'ornament' && msg.item) {
           const item = {
             type: String(msg.item.type || 'star').slice(0, 24),

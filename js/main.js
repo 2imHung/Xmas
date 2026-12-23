@@ -12,6 +12,7 @@ import { createAnimator } from './animation.js';
 import { createLightingAndFX } from './lighting-fx.js';
 import { createPostProcessing, createSoundEngine } from './post-audio.js';
 import { createSnowClearGame } from './snow-game.js';
+import { createWinterPlayground } from './winter-game.js';
 
 // ============================================================================
 // DOM Elements & Internal Staff Greeting Hydration
@@ -686,8 +687,60 @@ if (snowPlayerNameInput) {
 }
 if (btnSnowMode) {
   btnSnowMode.addEventListener('click', () => {
-    snowGame.setSnowMode(!snowGame.isSnowMode());
+    const next = !snowGame.isSnowMode();
+    if (next && winterGame?.isPlayMode()) winterGame.setPlayMode(false);
+    snowGame.setSnowMode(next);
   });
+}
+
+// ============================================================================
+// 3D Multiplayer Winter Playground (Avatars, Outfits, Snowball Fight, Sled, Snowmen)
+// ============================================================================
+const winterGame = createWinterPlayground({
+  THREE,
+  scene,
+  camera,
+  renderer,
+  controls,
+  fx,
+  snowGame,
+});
+
+const btnPlayMode = document.getElementById('btn-play-mode');
+const btnToggleSled = document.getElementById('btn-toggle-sled');
+const btnBuildSnowman = document.getElementById('btn-build-snowman');
+const gamePlayerNameInput = document.getElementById('game-player-name');
+const outfitCoatSel = document.getElementById('outfit-coat');
+const outfitHatSel = document.getElementById('outfit-hat');
+const outfitScarfSel = document.getElementById('outfit-scarf');
+
+if (btnPlayMode) {
+  btnPlayMode.addEventListener('click', () => winterGame.setPlayMode(!winterGame.isPlayMode()));
+}
+if (btnToggleSled) btnToggleSled.addEventListener('click', () => winterGame.toggleSled());
+if (btnBuildSnowman) btnBuildSnowman.addEventListener('click', () => winterGame.buildSnowmanHere());
+if (gamePlayerNameInput) {
+  gamePlayerNameInput.value = snowGame.getPlayerName();
+  const syncName = (val) => {
+    snowGame.setPlayerName(val);
+    if (snowPlayerNameInput) snowPlayerNameInput.value = snowGame.getPlayerName();
+    winterGame.refreshLocalBadge();
+  };
+  gamePlayerNameInput.addEventListener('change', (e) => syncName(e.target.value));
+  gamePlayerNameInput.addEventListener('blur', (e) => syncName(e.target.value));
+}
+const curOutfit = winterGame.getOutfit();
+if (outfitCoatSel) {
+  outfitCoatSel.value = curOutfit.coat;
+  outfitCoatSel.addEventListener('change', (e) => winterGame.setOutfit({ coat: e.target.value }));
+}
+if (outfitHatSel) {
+  outfitHatSel.value = curOutfit.hat;
+  outfitHatSel.addEventListener('change', (e) => winterGame.setOutfit({ hat: e.target.value }));
+}
+if (outfitScarfSel) {
+  outfitScarfSel.value = curOutfit.scarf;
+  outfitScarfSel.addEventListener('change', (e) => winterGame.setOutfit({ scarf: e.target.value }));
 }
 document.querySelectorAll('.snow-tool-btn[data-tool]').forEach((btn) => {
   btn.addEventListener('click', () => snowGame.setTool(btn.dataset.tool));
@@ -776,6 +829,9 @@ function animate() {
   }
   if (snowGame) {
     snowGame.update(now, dt);
+  }
+  if (winterGame) {
+    winterGame.update(now, dt);
   }
   if (snowFullBanner && fx?.getSnowFullness) {
     const fullness = fx.getSnowFullness();

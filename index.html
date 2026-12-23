@@ -767,11 +767,54 @@
   <header class="top-hud" style="justify-content:flex-end;">
     <div class="hud-actions" id="hud-actions">
       <span class="hud-btn" id="online-badge" style="cursor:default;pointer-events:none;background:rgba(16,185,129,0.22);border-color:rgba(110,231,183,0.45);">👥 <span id="online-count">1</span> online</span>
+      <button class="hud-btn" id="btn-play-mode" type="button">⛄ Chơi ném tuyết</button>
       <button class="hud-btn" id="btn-snow-mode" type="button">❄️ Dọn tuyết</button>
       <button class="hud-btn" id="btn-decorate-tree" type="button">🎄 Trang trí</button>
       <button class="hud-btn" id="btn-replay" type="button">↻ Xem lại</button>
     </div>
   </header>
+
+  <!-- Snowball Fight Kill-Feed Toast -->
+  <div id="game-kill-feed" style="display:none;position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:26;padding:8px 18px;border-radius:999px;background:rgba(15,23,42,0.9);border:1.5px solid #ffd166;color:#fff9ec;font-size:0.84rem;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,0.45);white-space:nowrap;"></div>
+
+  <!-- Winter Playground Toolbar (Avatar, Outfit, Sled, Snowman, Snowball Fight) -->
+  <div class="snow-toolbar" id="game-toolbar" style="max-width:320px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span style="font-size:0.84rem;font-weight:800;color:#fde047;">⛄ Sân Chơi Tuyết Target Media</span>
+      <span style="font-size:0.74rem;opacity:0.9;">Hạ gục: <strong id="game-kills">0</strong></span>
+    </div>
+    <input id="game-player-name" type="text" maxlength="24" placeholder="Tên nhân vật của bạn..." style="width:100%;padding:6px 10px;border-radius:10px;border:1px solid rgba(253,224,71,0.4);background:rgba(15,23,42,0.75);color:#fff;font-family:inherit;font-size:0.78rem;outline:none;" />
+    <div class="snow-tool-grid">
+      <button class="snow-tool-btn" id="btn-toggle-sled" type="button">🛷 Lên xe trượt tuyết (E)</button>
+      <button class="snow-tool-btn" id="btn-build-snowman" type="button">⛄ Nặn người tuyết (B)</button>
+    </div>
+    <div style="font-size:0.72rem;font-weight:800;color:#bae6fd;margin-top:2px;">👕 Tùy chỉnh trang phục:</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+      <select id="outfit-coat" style="padding:5px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid rgba(186,230,253,0.3);font-size:0.74rem;font-family:inherit;">
+        <option value="red">Áo Đỏ Noel</option>
+        <option value="green">Áo Xanh Thông</option>
+        <option value="blue">Áo Xanh Băng</option>
+        <option value="gold">Áo Vàng Ấm</option>
+        <option value="purple">Áo Tím</option>
+        <option value="pink">Áo Hồng</option>
+      </select>
+      <select id="outfit-hat" style="padding:5px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid rgba(186,230,253,0.3);font-size:0.74rem;font-family:inherit;">
+        <option value="santa">🎅 Nón Noel</option>
+        <option value="beanie">🧶 Nón Len</option>
+        <option value="antlers">🦌 Sừng Hươu</option>
+        <option value="none">Không đội</option>
+      </select>
+      <select id="outfit-scarf" style="padding:5px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid rgba(186,230,253,0.3);font-size:0.74rem;font-family:inherit;">
+        <option value="gold">Khăn Vàng</option>
+        <option value="red">Khăn Đỏ</option>
+        <option value="cyan">Khăn Xanh</option>
+        <option value="white">Khăn Trắng</option>
+      </select>
+    </div>
+    <div style="font-size:0.7rem;opacity:0.82;line-height:1.38;">
+      <strong>WASD / Mũi tên</strong>: Di chuyển · <strong>Click trái</strong>: Ném cầu tuyết (5 phát = Đóng băng 3s) · <strong>E</strong>: Xe trượt · <strong>B</strong>: Nặn người tuyết!
+    </div>
+  </div>
 
   <!-- Snow-Full Notification Banner -->
   <button id="snow-full-banner" type="button" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 18px;border-radius:999px;border:1.5px solid rgba(186,230,253,0.75);background:linear-gradient(135deg,rgba(15,23,42,0.88),rgba(30,58,138,0.88));color:#e0f2fe;font-family:inherit;font-size:0.86rem;font-weight:800;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,0.4);backdrop-filter:blur(10px);white-space:nowrap;">
