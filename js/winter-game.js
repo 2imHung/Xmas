@@ -581,17 +581,23 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   function throwSnowballAtCrosshair() {
     if (!playMode || dead) return;
     const sx = localPos.x;
-    const sy = localPos.y + (onSled ? 1.35 : 1.18);
+    const sy = localPos.y + (onSled ? 1.38 : 1.22);
     const sz = localPos.z;
 
-    // Throw accurately toward the center crosshair aim ray (works identically in both 1st & 3rd person PUBG style!)
-    const dir = new THREE.Vector3();
-    camera.getWorldDirection(dir).normalize();
-    const speed = 18.5;
-    const vx = dir.x * speed;
-    const vy = dir.y * speed + 2.1;
-    const vz = dir.z * speed;
-    localRotY = Math.atan2(dir.x, dir.z);
+    // Convergent PUBG-style aiming: aim from player hand directly to the 3D point under the center '+' crosshair!
+    const camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir).normalize();
+    const targetPt = camera.position.clone().addScaledVector(camDir, 26);
+
+    const dx = targetPt.x - sx;
+    const dy = targetPt.y - sy;
+    const dz = targetPt.z - sz;
+    const len = Math.max(0.01, Math.hypot(dx, dy, dz));
+    const speed = 27.0;
+    const vx = (dx / len) * speed;
+    const vy = (dy / len) * speed + 3.0;
+    const vz = (dz / len) * speed;
+    localRotY = Math.atan2(dx, dz);
 
     spawnSnowball({ ownerId: playerId, ownerName: net.getPlayerName(), sx, sy, sz, vx, vy, vz });
     net.postAction({
@@ -660,6 +666,10 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
 
   // Keyboard controls (WASD / Arrow keys, Space = Jump, V = Toggle 1st/3rd person, E = Sled, B = Snowman)
   const keys = {};
+  function clearKeys() {
+    for (const k in keys) keys[k] = false;
+  }
+  window.addEventListener('blur', clearKeys);
   window.addEventListener('keydown', (e) => {
     if (!playMode) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -685,6 +695,10 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   // Click canvas -> lock mouse & track aim 360°; Left-click -> throw snowball; Right-hold -> ADS zoom; Wheel -> 3rd-person dist
   document.addEventListener('pointerlockchange', () => {
     pointerLocked = document.pointerLockElement === renderer.domElement;
+    if (!pointerLocked) {
+      clearKeys();
+      aimingADS = false;
+    }
     const hint = document.getElementById('game-lock-hint');
     if (hint) hint.style.display = playMode && !pointerLocked ? 'block' : 'none';
   });
@@ -1005,7 +1019,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     for (let i = snowballs.length - 1; i >= 0; i--) {
       const sb = snowballs[i];
       sb.age += dt;
-      sb.vy -= 13.5 * dt;
+      sb.vy -= 10.5 * dt;
       sb.mesh.position.x += sb.vx * dt;
       sb.mesh.position.y += sb.vy * dt;
       sb.mesh.position.z += sb.vz * dt;
@@ -1050,7 +1064,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
       }
 
       // Ground impact or timeout
-      if (hit || sb.mesh.position.y <= 0.15 || sb.age > 3.0) {
+      if (hit || sb.mesh.position.y <= 0.15 || sb.age > 4.2) {
         if (!hit && fx?.spawnSnowSpray) {
           fx.spawnSnowSpray(sb.mesh.position.x, Math.max(0.2, sb.mesh.position.y), sb.mesh.position.z, 10);
         }
