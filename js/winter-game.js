@@ -510,7 +510,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     mesh.position.set(sm.x, yBase, sm.z);
     mesh.rotation.y = sm.rotY || 0;
     scene.add(mesh);
-    snowmen.push({ id: sm.id, mesh, shake: 0 });
+    snowmen.push({ id: sm.id, mesh, shake: 0, bornAt: performance.now() });
     if (fx?.spawnSnowSpray) fx.spawnSnowSpray(sm.x, yBase + 0.8, sm.z, 18);
   }
 
@@ -527,8 +527,10 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     }
   }
 
-  function destroySnowmenNear(wx, wz, radius = 1.05, broadcast = false) {
+  function destroySnowmenNear(wx, wz, radius = 1.05, broadcast = false, respectGrace = false) {
+    const nowMs = performance.now();
     for (let i = snowmen.length - 1; i >= 0; i--) {
+      if (respectGrace && nowMs - (snowmen[i].bornAt || 0) < 1500) continue;
       const sp = snowmen[i].mesh.position;
       if (Math.hypot(sp.x - wx, sp.z - wz) <= radius) {
         shatterSnowmanAtIndex(i, broadcast);
@@ -548,9 +550,10 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
 
   function buildSnowmanHere() {
     if (!playMode || dead) return;
-    const fxX = localPos.x + Math.sin(localRotY) * 1.15;
-    const fxZ = localPos.z + Math.cos(localRotY) * 1.15;
-    const sm = { id: `local_${Date.now()}`, x: Number(fxX.toFixed(2)), z: Number(fxZ.toFixed(2)), rotY: localRotY };
+    const dist = onSled ? 3.0 : 2.1;
+    const fxX = localPos.x - Math.sin(camYaw) * dist;
+    const fxZ = localPos.z - Math.cos(camYaw) * dist;
+    const sm = { id: `local_${Date.now()}`, x: Number(fxX.toFixed(2)), z: Number(fxZ.toFixed(2)), rotY: camYaw };
     spawnSnowman(sm);
     net.postAction({ type: 'build_snowman', x: sm.x, z: sm.z, rotY: sm.rotY });
   }
@@ -989,10 +992,10 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
                 fx.spawnSnowSpray(localPos.x - Math.sin(localRotY) * 0.5, localPos.y + 0.05, localPos.z - Math.cos(localRotY) * 0.5, 4);
               }
             }
-            // Smash any snowman hit by the reindeer/sled!
+            // Smash any snowman hit by the reindeer/sled (respecting 1.5s spawn grace period)
             const hitX = localPos.x + Math.sin(localRotY) * 0.85;
             const hitZ = localPos.z + Math.cos(localRotY) * 0.85;
-            destroySnowmenNear(hitX, hitZ, 1.15, true);
+            destroySnowmenNear(hitX, hitZ, 1.15, true, true);
           }
         }
 
