@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Target Media — Thiệp Giáng Sinh 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23d62839' stroke='%23ffe082' stroke-width='4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='30' fill='%23fff4d2' font-family='sans-serif'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --sky-deep: #151438;
+      --sky-mid: #27225e;
+      --warm-gold: #ffd97d;
+      --warm-amber: #ffab4c;
+      --berry-red: #d92638;
+      --berry-dark: #8e1120;
+      --cream: #fff9ec;
+      --glass-bg: rgba(25, 22, 62, 0.64);
+      --glass-border: rgba(255, 224, 148, 0.44);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--sky-deep);
+      color: var(--cream);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #webgl-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Soft warm-indigo storybook vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(12, 10, 34, 0.46) 100%);
+    }
+
+    /* 1-Click Festive Opening Splash Screen */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(255, 217, 125, 0.16) 0%, transparent 48%),
+        radial-gradient(circle at 50% 45%, #2f286e 0%, #151438 76%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s;
+    }
+
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-card {
+      width: 100%;
+      max-width: 520px;
+      text-align: center;
+      padding: 36px 32px 34px;
+      border-radius: 30px;
+      background: rgba(24, 20, 58, 0.72);
+      border: 3px solid rgba(255, 217, 125, 0.52);
+      box-shadow:
+        0 26px 70px rgba(8, 6, 28, 0.65),
+        0 0 44px rgba(255, 217, 125, 0.18);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .splash-logo-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid var(--warm-gold);
+      box-shadow: 0 10px 28px rgba(10, 8, 30, 0.42), 0 0 22px rgba(255, 217, 125, 0.3);
+      animation: floatGentle 2.8s ease-in-out infinite;
+    }
+
+    .splash-logo-img {
+      display: block;
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .splash-kicker {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--warm-gold);
+    }
+
+    .splash-title {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: clamp(1.75rem, 5vw, 2.25rem);
+      font-weight: 700;
+      line-height: 1.2;
+      color: #fffaf0;
+      text-shadow: 0 4px 16px rgba(10, 8, 30, 0.5);
+    }
+
+    .splash-sub {
+      font-size: 0.94rem;
+      font-weight: 600;
+      line-height: 1.55;
+      color: rgba(255, 249, 236, 0.84);
+      margin-bottom: 6px;
+    }
+
+    .splash-btn {
+      position: relative;
+      overflow: hidden;
+      appearance: none;
+      border: 3px solid var(--warm-gold);
+      background: linear-gradient(180deg, #ef3648 0%, #c4192b 100%);
+      color: #fffaf0;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: clamp(0.95rem, 2.6vw, 1.1rem);
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 14px 26px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow:
+        0 9px 0 #7e0e1b,
+        0 16px 32px rgba(10, 8, 30, 0.55),
+        0 0 28px rgba(255, 217, 125, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .splash-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow:
+        0 12px 0 #7e0e1b,
+        0 20px 38px rgba(10, 8, 30, 0.62),
+        0 0 36px rgba(255, 217, 125, 0.55);
+    }
+
+    .splash-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 4px 0 #7e0e1b, 0 10px 20px rgba(10, 8, 30, 0.5);
+    }
+
+    .splash-note {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: rgba(255, 224, 148, 0.8);
+      margin-top: 4px;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      right: 24px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 2px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 22px rgba(10, 8, 30, 0.38);
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff7582 0%, #d92638 75%);
+      box-shadow: 0 0 12px rgba(255, 92, 108, 0.85);
+    }
+
+    .brand-name {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--warm-gold);
+    }
+
+    .hud-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .hud-actions.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 2px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--cream);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 16px rgba(10, 8, 30, 0.3);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--warm-gold);
+      color: var(--warm-gold);
+      background: rgba(38, 33, 92, 0.82);
+      transform: translateY(-2px);
+    }
+
+    .hud-btn.active-mode {
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      border-color: #e0f2fe;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    }
+
+    .snow-toolbar {
+      position: fixed;
+      top: 66px;
+      right: 20px;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(16, 22, 42, 0.86);
+      border: 1.5px solid rgba(186, 230, 253, 0.45);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      color: #f8fafc;
+      max-width: 310px;
+      pointer-events: auto;
+    }
+
+    .snow-toolbar.open {
+      display: flex;
+    }
+
+    .snow-tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .snow-tool-btn {
+      padding: 7px 9px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(186, 230, 253, 0.28);
+      background: rgba(30, 41, 70, 0.65);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .snow-tool-btn.active {
+      background: rgba(56, 189, 248, 0.32);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    /* Bottom CTA dock */
+    .bottom-cta-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      transform: translateX(-50%) translateY(24px);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bottom-cta-wrap.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .cta-button {
+      position: relative;
+      overflow: hidden;
+      appearance: none;
+      border: 3px solid var(--warm-gold);
+      background: linear-gradient(180deg, #ef3648 0%, #c4192b 100%);
+      color: #fffaf0;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 1.18rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 14px 30px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow:
+        0 10px 0 #7e0e1b,
+        0 16px 32px rgba(10, 8, 30, 0.55),
+        0 0 26px rgba(255, 217, 125, 0.38);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cta-button::before,
+    .splash-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(110deg, transparent 0%, rgba(255, 248, 220, 0.35) 50%, transparent 100%);
+      animation: shimmer 3.4s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0%, 55% { left: -120%; }
+      100% { left: 160%; }
+    }
+
+    .cta-button:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow:
+        0 13px 0 #7e0e1b,
+        0 20px 38px rgba(10, 8, 30, 0.62),
+        0 0 34px rgba(255, 217, 125, 0.55);
+    }
+
+    .cta-button:active {
+      transform: translateY(4px);
+      box-shadow: 0 5px 0 #7e0e1b, 0 10px 20px rgba(10, 8, 30, 0.5);
+    }
+
+    .cta-hint {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: rgba(255, 249, 236, 0.88);
+      text-shadow: 0 2px 10px rgba(12, 10, 34, 0.85);
+    }
+
+    /* Warm Pixar Internal Staff Greeting Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(15, 13, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .festive-card {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      border-radius: 30px;
+      padding: 36px 34px 30px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 217, 125, 0.26) 0%, transparent 56%),
+        linear-gradient(165deg, #c91d32 0%, #8f1123 58%, #5e0b19 100%);
+      border: 4px solid var(--warm-gold);
+      box-shadow:
+        0 24px 64px rgba(10, 8, 30, 0.72),
+        0 0 42px rgba(255, 217, 125, 0.25),
+        inset 0 0 0 6px rgba(255, 244, 214, 0.12);
+      text-align: center;
+      transform: translateY(24px) scale(0.94);
+      transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    .modal-backdrop.open .festive-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .festive-card::-webkit-scrollbar {
+      display: none;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 217, 125, 0.6);
+      background: rgba(25, 10, 20, 0.35);
+      color: var(--warm-gold);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 217, 125, 0.22);
+      transform: rotate(90deg) scale(1.08);
+    }
+
+    .card-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(255, 217, 125, 0.18);
+      border: 1.5px solid rgba(255, 217, 125, 0.55);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--warm-gold);
+      margin-bottom: 12px;
+    }
+
+    .card-headline {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: clamp(1.55rem, 4.2vw, 2.05rem);
+      font-weight: 700;
+      line-height: 1.24;
+      color: #fff6dc;
+      text-shadow: 0 4px 14px rgba(70, 5, 16, 0.55);
+      margin-bottom: 8px;
+    }
+
+    .card-tagline {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 1.02rem;
+      font-weight: 500;
+      color: var(--warm-gold);
+      margin-bottom: 18px;
+    }
+
+    .gold-divider {
+      width: 110px;
+      height: 3px;
+      border-radius: 999px;
+      margin: 0 auto 18px;
+      background: linear-gradient(90deg, transparent, var(--warm-gold), transparent);
+    }
+
+    .card-body {
+      text-align: left;
+      font-size: 0.94rem;
+      font-weight: 600;
+      line-height: 1.68;
+      color: rgba(255, 249, 236, 0.95);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    .card-motto {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--warm-gold);
+      background: rgba(255, 217, 125, 0.12);
+      border: 1px solid rgba(255, 217, 125, 0.35);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+    }
+
+    .card-footer {
+      padding-top: 14px;
+      border-top: 2px dashed rgba(255, 217, 125, 0.32);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: rgba(255, 238, 196, 0.9);
+    }
+
+    .card-signature {
+      white-space: pre-line;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.96rem;
+      color: var(--warm-gold);
+      margin-bottom: 4px;
+    }
+
+    /* Christmas Wish Input Section inside Greeting Modal */
+    .wish-section {
+      margin: 0 0 18px;
+      padding: 16px 16px 14px;
+      border-radius: 18px;
+      background: rgba(24, 8, 18, 0.38);
+      border: 1.5px solid rgba(255, 217, 125, 0.42);
+      text-align: left;
+    }
+
+    .wish-title {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--warm-gold);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .wish-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .wish-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 217, 125, 0.45);
+      background: rgba(255, 249, 236, 0.12);
+      color: #fffaf0;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .wish-input::placeholder {
+      color: rgba(255, 238, 196, 0.65);
+    }
+
+    .wish-input:focus {
+      border-color: var(--warm-gold);
+      background: rgba(255, 249, 236, 0.18);
+    }
+
+    .wish-submit {
+      appearance: none;
+      border: 2px solid var(--warm-gold);
+      background: linear-gradient(180deg, #ffd97d 0%, #f0b23a 100%);
+      color: #4d0a14;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    .wish-submit:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .wish-display {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 217, 125, 0.22) 0%, rgba(255, 171, 76, 0.14) 100%);
+      border: 1.5px solid var(--warm-gold);
+      box-shadow: 0 0 20px rgba(255, 217, 125, 0.22);
+      text-align: center;
+    }
+
+    .wish-display.visible {
+      display: block;
+    }
+
+    .wish-display-text {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.96rem;
+      color: #fff6dc;
+      margin-bottom: 4px;
+    }
+
+    .wish-display-confirm {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--warm-gold);
+    }
+
+    @media (max-width: 600px) {
+      .top-hud { top: 14px; left: 14px; right: 14px; }
+      .cta-button, .splash-btn { font-size: 1.02rem; padding: 12px 22px; }
+      .festive-card { padding: 28px 20px 24px; border-radius: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="webgl-container"></div>
+  <div class="vignette"></div>
+
+  <!-- 1-Click Opening Splash Screen -->
+  <div id="splash-screen">
+    <div class="splash-card">
+      <div class="splash-logo-pill">
+        <img class="splash-logo-img" src="./assets/targetmedia-logo.jpg" alt="Target Media" />
+      </div>
+      <h1 class="splash-title">Giáng Sinh An Lành<br />Đại Gia Đình <span style="white-space:nowrap">Target Media</span></h1>
+      <p class="splash-sub">
+        Ông già Noel đang mang tấm thiệp đặc biệt bay qua bầu trời đêm về ngôi nhà chung <span style="white-space:nowrap">Target Media</span>!
+      </p>
+      <button class="splash-btn" id="btn-start-experience" type="button">
+        <span>✦</span>
+        <span>Mở Thiệp Giáng Sinh <span style="white-space:nowrap">Target Media</span></span>
+        <span>✦</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <header class="top-hud">
+    <div class="brand-pill">
+      <span class="brand-dot"></span>
+      <span class="brand-name">Target Media HQ · 156 Hoàng Trọng Mậu</span>
+    </div>
+    <div class="hud-actions" id="hud-actions">
+      <span class="hud-btn" id="online-badge" style="cursor:default;pointer-events:none;background:rgba(16,185,129,0.22);border-color:rgba(110,231,183,0.45);">👥 <span id="online-count">1</span> online</span>
+      <button class="hud-btn" id="btn-snow-mode" type="button">❄️ Dọn tuyết</button>
+      <button class="hud-btn" id="btn-decorate-tree" type="button">🎄 Trang trí</button>
+      <button class="hud-btn" id="btn-mute" type="button" aria-label="Bật hoặc tắt âm thanh">🔊 Âm thanh</button>
+      <button class="hud-btn" id="btn-view-hero" type="button">Góc chuẩn</button>
+      <button class="hud-btn" id="btn-replay" type="button">↻ Xem lại</button>
+    </div>
+  </header>
+
+  <!-- Co-op Snow-Clearing Mini-Game Toolbar -->
+  <div class="snow-toolbar" id="snow-toolbar">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span style="font-size:0.84rem;font-weight:800;color:#bae6fd;">❄️ Dọn Tuyết</span>
+      <span style="font-size:0.74rem;opacity:0.85;">Đã dọn: <strong id="snow-score">0</strong></span>
+    </div>
+    <input id="snow-player-name" type="text" maxlength="24" placeholder="Tên của bạn (hiện cho mọi người thấy)" style="width:100%;padding:6px 10px;border-radius:10px;border:1px solid rgba(186,230,253,0.35);background:rgba(15,23,42,0.7);color:#fff;font-family:inherit;font-size:0.78rem;outline:none;" />
+    <div class="snow-tool-grid">
+      <button class="snow-tool-btn active" type="button" data-tool="shovel">⛏️ Xẻng nhỏ</button>
+      <button class="snow-tool-btn" type="button" data-tool="pusher">🧰 Xẻng lớn</button>
+      <button class="snow-tool-btn" type="button" data-tool="rake">🧹 Đồ cào tuyết</button>
+      <button class="snow-tool-btn" type="button" data-tool="duster">🪶 Chổi lông gà</button>
+    </div>
+    <button class="snow-tool-btn" id="btn-brush-tree-quick" type="button" style="width:100%;background:rgba(22,163,74,0.32);border-color:rgba(134,239,172,0.5);">🎄 Phủi sạch tuyết cây thông công ty</button>
+    <div style="font-size:0.7rem;opacity:0.78;line-height:1.35;">Giữ chuột trái & quét bất cứ đâu (đường, thềm, mái nhà, thùng rác, cây thông) để dọn tuyết!</div>
+  </div>
+
+  <!-- Bottom CTA (Two-step: Pick up from road -> Brush snow & open in POV) -->
+  <div class="bottom-cta-wrap" id="cta-wrap">
+    <button class="cta-button" id="btn-open-card" type="button">
+      <span id="cta-label">✉️ Nhặt thiệp lên</span>
+    </button>
+  </div>
+
+  <!-- Warm Pixar Internal Staff Greeting Modal (populated from storyboard.js) -->
+  <div class="modal-backdrop" id="card-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <article class="festive-card">
+      <button class="modal-close" id="btn-close-modal" type="button" aria-label="Đóng thiệp">&times;</button>
+      <div class="card-badge" id="modal-heading">✦ Merry Christmas &amp; Happy New Year ✦</div>
+      <h1 class="card-headline" id="modal-title">Gửi Đại gia đình Target Media</h1>
+      <div class="card-tagline" id="modal-slogan">“Keeping innovative, Moving ahead”</div>
+      <div class="gold-divider"></div>
+      <div class="card-body" id="modal-paragraphs"></div>
+
+      <!-- Christmas Wish Input -->
+      <section class="wish-section" aria-label="Điều ước Giáng Sinh">
+        <div class="wish-title">✨ Điều ước Giáng Sinh của bạn</div>
+        <form class="wish-form" id="wish-form">
+          <input
+            class="wish-input"
+            id="wish-input"
+            type="text"
+            maxlength="180"
+            placeholder="Viết điều ước năm mới của bạn tại đây..."
+            autocomplete="off"
+          />
+          <button class="wish-submit" id="btn-send-wish" type="submit">Gửi điều ước ✨</button>
+        </form>
+        <div class="wish-display" id="wish-display">
+          <div class="wish-display-text" id="wish-display-text"></div>
+          <div class="wish-display-confirm">✨ Điều ước của bạn đã được gửi lên bầu trời Target Media!</div>
+          <button type="button" class="wish-submit" id="btn-open-tree-from-wish" style="margin-top:10px;">🎄 Gắn đồ trang trí lên cây thông</button>
+        </div>
+      </section>
+
+      <footer class="card-footer">
+        <button type="button" class="wish-submit" id="btn-open-tree-footer" style="margin:0 auto 10px;padding:10px 20px;">🎄 Trang trí cây thông Noel</button>
+        <div class="card-signature" id="modal-signature"></div>
+        <span id="modal-address">Đại gia đình Target Media</span>
+      </footer>
+    </article>
+  </div>
+
+  <!-- Christmas Tree Decoration Modal -->
+  <div class="modal-backdrop" id="tree-modal" role="dialog" aria-modal="true" aria-labelledby="tree-modal-title">
+    <article class="festive-card" style="max-width:480px;">
+      <button class="modal-close" id="btn-close-tree-modal" type="button" aria-label="Đóng">&times;</button>
+      <div class="card-badge">🎄 Cây Thông Target Media</div>
+      <h2 class="card-headline" id="tree-modal-title" style="font-size:1.45rem;">Trang trí cây thông Noel</h2>
+      <div class="card-tagline" style="margin-bottom:14px;">Chọn một món đồ trang trí riêng gắn kèm tấm thiệp của bạn</div>
+      <form id="tree-ornament-form" style="display:flex;flex-direction:column;gap:12px;text-align:left;">
+        <input class="wish-input" id="ornament-name" type="text" maxlength="40" required placeholder="Tên của bạn (bắt buộc, VD: Minh Anh)" autocomplete="off" />
+        <div id="ornament-name-error" style="display:none;color:#fde047;font-size:0.78rem;font-weight:700;text-align:left;margin:-4px 0 2px 6px;">⚠️ Vui lòng nhập tên của bạn trước khi gắn đồ trang trí!</div>
+        <input class="wish-input" id="ornament-note" type="text" maxlength="120" placeholder="Lời nhắn ngắn gắn kèm (tùy chọn)..." autocomplete="off" />
+        <div id="ornament-picker" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+        <button class="wish-submit" type="submit" style="width:100%;padding:12px;">🎄 Gắn lên cây thông</button>
+      </form>
+      <div style="margin-top:16px;padding-top:12px;border-top:2px dashed rgba(255,217,125,0.32);text-align:left;">
+        <div style="font-size:0.86rem;font-weight:700;color:var(--warm-gold);margin-bottom:8px;">✨ Các món đã gắn (<span id="ornament-count">0</span>)</div>
+        <div id="ornament-list" style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;font-size:0.84rem;"></div>
+      </div>
+    </article>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
