@@ -24,10 +24,10 @@ const SCARF_COLORS = {
   white: 0xf8fafc,
 };
 
-function createAvatarBadge(THREE, name, hp = 5, dead = false) {
+function createAvatarBadge(THREE, name, hp = 10, dead = false) {
   const c = document.createElement('canvas');
-  c.width = 440;
-  c.height = 128;
+  c.width = 480;
+  c.height = 132;
   const ctx = c.getContext('2d');
 
   // High-contrast pill with crisp gold border
@@ -35,7 +35,7 @@ function createAvatarBadge(THREE, name, hp = 5, dead = false) {
   ctx.strokeStyle = dead ? '#7dd3fc' : '#ffd166';
   ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.roundRect(12, 10, 416, 108, 28);
+  ctx.roundRect(12, 10, 456, 112, 28);
   ctx.fill();
   ctx.stroke();
 
@@ -47,16 +47,17 @@ function createAvatarBadge(THREE, name, hp = 5, dead = false) {
   ctx.font = '900 34px "Nunito", "Segoe UI", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText((name || 'Thành viên TM').slice(0, 18), 220, 44);
+  ctx.fillText((name || 'Thành viên TM').slice(0, 18), 240, 44);
   ctx.restore();
 
-  ctx.font = '800 28px "Segoe UI Emoji", Arial, sans-serif';
   if (dead) {
+    ctx.font = '800 26px "Segoe UI Emoji", Arial, sans-serif';
     ctx.fillStyle = '#7dd3fc';
-    ctx.fillText('🥶 Đóng băng... hồi sinh!', 220, 88);
+    ctx.fillText('🥶 Đóng băng... hồi sinh!', 240, 90);
   } else {
-    const hearts = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, 5 - hp));
-    ctx.fillText(hearts, 220, 88);
+    ctx.font = '800 22px "Segoe UI Emoji", Arial, sans-serif';
+    const hearts = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, 10 - hp));
+    ctx.fillText(hearts, 240, 90);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -64,8 +65,8 @@ function createAvatarBadge(THREE, name, hp = 5, dead = false) {
   tex.anisotropy = 4;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sp = new THREE.Sprite(mat);
-  sp.scale.set(2.15, 0.62, 1);
-  sp.position.set(0, 2.18, 0);
+  sp.scale.set(2.35, 0.65, 1);
+  sp.position.set(0, 2.2, 0);
   sp.renderOrder = 30;
   return sp;
 }
@@ -372,7 +373,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   let playMode = false;
   let onSled = false;
   let viewMode = 'first'; // First-person FPS mode only
-  let hp = 5;
+  let hp = 10;
   let dead = false;
   let respawnTimer = 0;
   let kills = 0;
@@ -463,7 +464,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     if (!entry || entry.outfitKey !== outfitKey) {
       if (entry) scene.remove(entry.mesh);
       const mesh = createChibiAvatar(THREE, av.outfit || {});
-      const badge = createAvatarBadge(THREE, name, av.hp ?? 5, !!av.dead);
+      const badge = createAvatarBadge(THREE, name, av.hp ?? 10, !!av.dead);
       mesh.add(badge);
       mesh.position.set(av.x, av.y, av.z);
       mesh.rotation.y = av.rotY || 0;
@@ -472,7 +473,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         mesh,
         badge,
         name,
-        hp: av.hp ?? 5,
+        hp: av.hp ?? 10,
         dead: !!av.dead,
         onSled: !!av.onSled,
         outfitKey,
@@ -483,8 +484,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     } else {
       entry.targetPos.set(av.x, av.y, av.z);
       entry.targetRotY = av.rotY || 0;
-      if (entry.hp !== (av.hp ?? 5) || entry.dead !== !!av.dead || entry.name !== name) {
-        entry.hp = av.hp ?? 5;
+      if (entry.hp !== (av.hp ?? 10) || entry.dead !== !!av.dead || entry.name !== name) {
+        entry.hp = av.hp ?? 10;
         entry.dead = !!av.dead;
         entry.name = name;
         entry.mesh.remove(entry.badge);
@@ -674,9 +675,9 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
       if (hp <= 0) {
         dead = true;
         respawnTimer = 3.2;
-        showFeed(`🥶 ${d.attackerName} vừa hạ gục bạn bằng 5 cầu tuyết! Hồi sinh sau 3 giây...`);
+        showFeed(`🥶 ${d.attackerName} vừa hạ gục bạn bằng 10 cầu tuyết! Hồi sinh sau 3 giây...`);
       } else {
-        showFeed(`❄️ Bạn vừa trúng cầu tuyết của ${d.attackerName}! (Còn ${hp}/5 ❤️)`);
+        showFeed(`❄️ Bạn vừa trúng cầu tuyết của ${d.attackerName}! (Còn ${hp}/10 ❤️)`);
       }
       refreshLocalBadge();
       sendAvatarState(true);
@@ -869,11 +870,11 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         localAvatar.userData.bodyGroup.rotation.x = -Math.PI / 2;
         if (respawnTimer <= 0) {
           dead = false;
-          hp = 5;
-          localPos.set((Math.random() - 0.5) * 6, 0.2, 6.2 + Math.random() * 2.5);
+          hp = 10;
+          localPos.set((Math.random() - 0.5) * 14, 0.2, 6.5 + Math.random() * 6.0);
           localAvatar.userData.bodyGroup.rotation.x = 0;
           refreshLocalBadge();
-          showFeed('✨ Bạn đã hồi sinh đầy 5 ❤️ — Tiếp tục ném tuyết nào!');
+          showFeed('✨ Bạn đã hồi sinh đầy 10 ❤️ — Tiếp tục ném tuyết nào!');
           sendAvatarState(true);
         }
       } else {
@@ -942,8 +943,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
           }
         }
 
-        localPos.x = Math.max(-16, Math.min(16, localPos.x + localVel.x * dt));
-        localPos.z = Math.max(3.2, Math.min(18, localPos.z + localVel.z * dt));
+        localPos.x = Math.max(-28, Math.min(28, localPos.x + localVel.x * dt));
+        localPos.z = Math.max(2.8, Math.min(30, localPos.z + localVel.z * dt));
         const snowY = Math.max(0.16, fx?.sampleSnowHeightAt?.(localPos.x, localPos.z) || 0.16);
         localPos.y = snowY + jumpOffset;
 

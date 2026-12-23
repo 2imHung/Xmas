@@ -257,7 +257,7 @@ const server = http.createServer((req, res) => {
               y: Number(msg.y) || 0.2,
               z: Number(msg.z) || 6,
               rotY: Number(msg.rotY) || 0,
-              hp: Math.max(0, Math.min(5, Number(msg.hp ?? 5))),
+              hp: Math.max(0, Math.min(10, Number(msg.hp ?? 10))),
               dead: !!msg.dead,
               onSled: !!msg.onSled,
               outfit: msg.outfit && typeof msg.outfit === 'object' ? msg.outfit : null,

@@ -608,8 +608,48 @@ export function createSnowClearGame({
     postAction({ type: 'ornament', item });
   }
 
-  // Per-frame animation for local tool swing, remote player interpolation, and company tree shake
+  // Smooth WASD / Arrow camera gliding while in snow-clearing mode (immune to Unikey via e.code)
+  const snowKeys = {};
+  window.addEventListener('blur', () => { for (const k in snowKeys) snowKeys[k] = false; });
+  window.addEventListener('keydown', (e) => {
+    if (!snowMode) return;
+    if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault();
+      snowKeys[e.code] = true;
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    snowKeys[e.code] = false;
+  });
+
+  const panFwd = new THREE.Vector3();
+  const panRight = new THREE.Vector3();
+
+  // Per-frame animation for local tool swing, WASD snow-cam gliding, remote player interpolation, and company tree shake
   function update(now, dt) {
+    if (snowMode && controls) {
+      let fwd = 0;
+      let side = 0;
+      if (snowKeys['KeyW'] || snowKeys['ArrowUp']) fwd += 1;
+      if (snowKeys['KeyS'] || snowKeys['ArrowDown']) fwd -= 1;
+      if (snowKeys['KeyD'] || snowKeys['ArrowRight']) side += 1;
+      if (snowKeys['KeyA'] || snowKeys['ArrowLeft']) side -= 1;
+      if (fwd !== 0 || side !== 0) {
+        camera.getWorldDirection(panFwd);
+        panFwd.y = 0;
+        if (panFwd.lengthSq() > 0.0001) panFwd.normalize();
+        panRight.crossVectors(panFwd, THREE.Object3D.DEFAULT_UP).normalize();
+        const panSpeed = 9.5 * dt;
+        const dx = (panFwd.x * fwd + panRight.x * side) * panSpeed;
+        const dz = (panFwd.z * fwd + panRight.z * side) * panSpeed;
+        camera.position.x = Math.max(-32, Math.min(32, camera.position.x + dx));
+        camera.position.z = Math.max(0.5, Math.min(34, camera.position.z + dz));
+        controls.target.x = Math.max(-28, Math.min(28, controls.target.x + dx));
+        controls.target.z = Math.max(-4, Math.min(28, controls.target.z + dz));
+      }
+    }
+
     if (snowMode && localToolMesh) {
       if (isDragging) {
         swingPhase += dt * 16;

@@ -11,8 +11,8 @@ import { createSantaAndCard } from './santa-sleigh.js';
 import { createAnimator } from './animation.js';
 import { createLightingAndFX } from './lighting-fx.js';
 import { createPostProcessing, createSoundEngine } from './post-audio.js';
-import { createSnowClearGame } from './snow-game.js?v=20261223l';
-import { createWinterPlayground } from './winter-game.js?v=20261223l';
+import { createSnowClearGame } from './snow-game.js?v=20261223n';
+import { createWinterPlayground } from './winter-game.js?v=20261223n';
 
 // ============================================================================
 // DOM Elements & Internal Staff Greeting Hydration
