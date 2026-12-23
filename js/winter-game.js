@@ -271,10 +271,32 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
 
   let playMode = false;
   let onSled = false;
+  let viewMode = 'third'; // 'third' | 'first'
   let hp = 5;
   let dead = false;
   let respawnTimer = 0;
   let kills = 0;
+
+  // Smooth camera rig & jump physics
+  let camYaw = 0; // 0 = looking toward -Z (Target Media building)
+  let camPitch = 0.28;
+  let camDist = 5.4;
+  let rightDragging = false;
+  let lastDragX = 0;
+  let lastDragY = 0;
+  const camGoalPos = new THREE.Vector3();
+  const camLookAt = new THREE.Vector3();
+
+  let jumpOffset = 0;
+  let jumpVel = 0;
+  let isGrounded = true;
+  let sledBank = 0;
+
+  function lerpAngle(current, target, t) {
+    let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return current + diff * t;
+  }
 
   let outfit = (() => {
     try {
@@ -427,23 +449,35 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
 
   function throwSnowballToward(clientX, clientY) {
     if (!playMode || dead) return;
-    ndc.x = (clientX / window.innerWidth) * 2 - 1;
-    ndc.y = -(clientY / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(ndc, camera);
-    if (!raycaster.ray.intersectPlane(aimPlane, aimPt)) return;
-
     const sx = localPos.x;
-    const sy = localPos.y + (onSled ? 1.35 : 1.15);
+    const sy = localPos.y + (onSled ? 1.35 : 1.18);
     const sz = localPos.z;
-    const dx = aimPt.x - sx;
-    const dz = aimPt.z - sz;
-    const dist = Math.max(0.5, Math.hypot(dx, dz));
-    const speed = 15.5;
-    const vx = (dx / dist) * speed;
-    const vz = (dz / dist) * speed;
-    const vy = Math.min(5.2, 2.2 + dist * 0.14);
+    let vx, vy, vz;
 
-    localRotY = Math.atan2(dx, dz);
+    if (viewMode === 'first') {
+      // Throw straight along 1st-person camera aim direction
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir).normalize();
+      const speed = 17.5;
+      vx = dir.x * speed;
+      vy = dir.y * speed + 2.4;
+      vz = dir.z * speed;
+      localRotY = Math.atan2(dir.x, dir.z);
+    } else {
+      ndc.x = (clientX / window.innerWidth) * 2 - 1;
+      ndc.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      if (!raycaster.ray.intersectPlane(aimPlane, aimPt)) return;
+      const dx = aimPt.x - sx;
+      const dz = aimPt.z - sz;
+      const dist = Math.max(0.5, Math.hypot(dx, dz));
+      const speed = 16.5;
+      vx = (dx / dist) * speed;
+      vz = (dz / dist) * speed;
+      vy = Math.min(5.2, 2.2 + dist * 0.14);
+      localRotY = Math.atan2(dx, dz);
+    }
+
     spawnSnowball({ ownerId: playerId, ownerName: net.getPlayerName(), sx, sy, sz, vx, vy, vz });
     net.postAction({
       type: 'throw_snowball',
@@ -496,29 +530,73 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     }
   });
 
-  // Keyboard controls (WASD / Arrow keys, E = Sled, B = Snowman)
+  // Keyboard controls (WASD / Arrow keys, Space = Jump, V = Toggle 1st/3rd person, E = Sled, B = Snowman)
   const keys = {};
   window.addEventListener('keydown', (e) => {
     if (!playMode) return;
-    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      if (isGrounded && !dead) {
+        jumpVel = onSled ? 5.8 : 6.9;
+        isGrounded = false;
+      }
+      return;
+    }
     const k = e.key.toLowerCase();
     keys[k] = true;
     if (k === 'e') toggleSled();
     if (k === 'b') buildSnowmanHere();
+    if (k === 'v') toggleViewMode();
   });
   window.addEventListener('keyup', (e) => {
     keys[e.key.toLowerCase()] = false;
   });
 
-  // Left-click throws snowball when in playMode (and not in snow-clearing mode)
+  // Mouse controls in playMode: Left-click = throw snowball, Right-drag = rotate camera, Wheel = zoom 3rd-person
+  renderer.domElement.addEventListener('contextmenu', (e) => {
+    if (playMode) e.preventDefault();
+  });
   renderer.domElement.addEventListener(
     'pointerdown',
     (e) => {
-      if (!playMode || snowGame.isSnowMode() || e.button !== 0) return;
-      e.stopPropagation();
-      throwSnowballToward(e.clientX, e.clientY);
+      if (!playMode || snowGame.isSnowMode()) return;
+      if (e.button === 2) {
+        rightDragging = true;
+        lastDragX = e.clientX;
+        lastDragY = e.clientY;
+        e.stopPropagation();
+        return;
+      }
+      if (e.button === 0) {
+        e.stopPropagation();
+        throwSnowballToward(e.clientX, e.clientY);
+      }
     },
     { capture: true }
+  );
+  window.addEventListener('pointermove', (e) => {
+    if (!playMode || !rightDragging) return;
+    const dx = e.clientX - lastDragX;
+    const dy = e.clientY - lastDragY;
+    lastDragX = e.clientX;
+    lastDragY = e.clientY;
+    camYaw -= dx * 0.0055;
+    const minP = viewMode === 'first' ? -0.55 : 0.05;
+    const maxP = viewMode === 'first' ? 0.65 : 0.95;
+    camPitch = Math.max(minP, Math.min(maxP, camPitch + dy * 0.0045));
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (e.button === 2) rightDragging = false;
+  });
+  renderer.domElement.addEventListener(
+    'wheel',
+    (e) => {
+      if (!playMode || viewMode !== 'third') return;
+      e.preventDefault();
+      camDist = Math.max(3.0, Math.min(9.5, camDist + e.deltaY * 0.004));
+    },
+    { passive: false }
   );
 
   let lastAvatarSend = 0;
@@ -541,18 +619,41 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     });
   }
 
+  function updateViewUI() {
+    const viewBtn = document.getElementById('btn-toggle-view');
+    const crosshair = document.getElementById('game-crosshair');
+    if (viewBtn) {
+      viewBtn.textContent = viewMode === 'first' ? '👁️ Góc nhìn thứ 1 (V)' : '👁️ Góc nhìn thứ 3 (V)';
+      viewBtn.classList.toggle('active', viewMode === 'first');
+    }
+    if (crosshair) crosshair.style.display = playMode && viewMode === 'first' ? 'block' : 'none';
+    if (localAvatar) localAvatar.visible = playMode && viewMode === 'third';
+  }
+
+  function toggleViewMode() {
+    if (!playMode) return;
+    viewMode = viewMode === 'third' ? 'first' : 'third';
+    if (viewMode === 'first') camPitch = Math.max(-0.5, Math.min(0.5, camPitch - 0.18));
+    else camPitch = Math.max(0.12, Math.min(0.85, camPitch + 0.18));
+    updateViewUI();
+  }
+
   function setPlayMode(enabled) {
     playMode = !!enabled;
     if (playMode && snowGame.isSnowMode()) snowGame.setSnowMode(false);
-    if (localAvatar) localAvatar.visible = playMode;
+    rightDragging = false;
     if (controls) {
       if (playMode) {
-        controls.enabled = true;
-        controls.mouseButtons.LEFT = null;
+        // Disable OrbitControls so our smooth 1st/3rd-person follow-camera has full control
+        controls.enabled = false;
       } else if (!snowGame.isSnowMode()) {
+        controls.enabled = true;
         controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+        controls.target.set(localPos.x, localPos.y + 1.4, localPos.z);
+        controls.update();
       }
     }
+    updateViewUI();
     const bar = document.getElementById('game-toolbar');
     const btn = document.getElementById('btn-play-mode');
     if (bar) bar.classList.toggle('open', playMode);
@@ -600,37 +701,90 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
           sendAvatarState(true);
         }
       } else {
-        // Movement relative to camera yaw
-        let moveX = 0;
-        let moveZ = 0;
-        if (keys['w'] || keys['arrowup']) moveZ -= 1;
-        if (keys['s'] || keys['arrowdown']) moveZ += 1;
-        if (keys['a'] || keys['arrowleft']) moveX -= 1;
-        if (keys['d'] || keys['arrowright']) moveX += 1;
+        // Smooth camera-relative movement (WASD / Arrow keys follow camera yaw)
+        let inputFwd = 0;
+        let inputRight = 0;
+        if (keys['w'] || keys['arrowup']) inputFwd += 1;
+        if (keys['s'] || keys['arrowdown']) inputFwd -= 1;
+        if (keys['d'] || keys['arrowright']) inputRight += 1;
+        if (keys['a'] || keys['arrowleft']) inputRight -= 1;
 
-        const maxSpeed = onSled ? 7.6 : 4.1;
-        const accel = onSled ? 5.2 : 16.0;
-        const damping = onSled ? 2.4 : 11.0;
+        const fwdX = -Math.sin(camYaw);
+        const fwdZ = -Math.cos(camYaw);
+        const rightX = Math.cos(camYaw);
+        const rightZ = -Math.sin(camYaw);
+
+        let moveX = fwdX * inputFwd + rightX * inputRight;
+        let moveZ = fwdZ * inputFwd + rightZ * inputRight;
+
+        const maxSpeed = onSled ? 8.2 : 4.5;
+        const accelRate = onSled ? 4.8 : 13.5;
+        const dampRate = onSled ? 2.2 : 10.5;
+        const turnRate = onSled ? 6.5 : 13.0;
 
         if (moveX !== 0 || moveZ !== 0) {
           const len = Math.hypot(moveX, moveZ);
           moveX /= len;
           moveZ /= len;
-          localVel.x += (moveX * maxSpeed - localVel.x) * Math.min(1, dt * accel);
-          localVel.z += (moveZ * maxSpeed - localVel.z) * Math.min(1, dt * accel);
-          localRotY = Math.atan2(localVel.x, localVel.z);
+          const kAccel = 1 - Math.exp(-accelRate * dt);
+          localVel.x += (moveX * maxSpeed - localVel.x) * kAccel;
+          localVel.z += (moveZ * maxSpeed - localVel.z) * kAccel;
+          const targetRot = Math.atan2(localVel.x, localVel.z);
+          localRotY = lerpAngle(localRotY, targetRot, 1 - Math.exp(-turnRate * dt));
         } else {
-          localVel.x *= Math.max(0, 1 - dt * damping);
-          localVel.z *= Math.max(0, 1 - dt * damping);
+          const kDamp = Math.exp(-dampRate * dt);
+          localVel.x *= kDamp;
+          localVel.z *= kDamp;
+        }
+
+        // Subtle sled banking when steering
+        const targetBank = onSled ? -inputRight * 0.16 : 0;
+        sledBank += (targetBank - sledBank) * (1 - Math.exp(-8 * dt));
+        localAvatar.userData.bodyGroup.rotation.z = sledBank;
+
+        // Jump physics (Spacebar)
+        if (!isGrounded) {
+          jumpVel -= 20.0 * dt;
+          jumpOffset += jumpVel * dt;
+          if (jumpOffset <= 0) {
+            jumpOffset = 0;
+            jumpVel = 0;
+            isGrounded = true;
+          }
         }
 
         localPos.x = Math.max(-16, Math.min(16, localPos.x + localVel.x * dt));
         localPos.z = Math.max(3.2, Math.min(18, localPos.z + localVel.z * dt));
         const snowY = Math.max(0.16, fx?.sampleSnowHeightAt?.(localPos.x, localPos.z) || 0.16);
-        localPos.y = THREE.MathUtils.lerp(localPos.y, snowY, Math.min(1, dt * 12));
+        localPos.y = snowY + jumpOffset;
 
         localAvatar.position.copy(localPos);
         localAvatar.rotation.y = localRotY;
+
+        // Smooth Follow Camera (3rd-Person or 1st-Person)
+        const camLerp = 1 - Math.exp(-12 * dt);
+        if (viewMode === 'first') {
+          const eyeY = localPos.y + (onSled ? 1.54 : 1.34);
+          camera.position.set(localPos.x, eyeY, localPos.z);
+          const lookDist = 10;
+          camLookAt.set(
+            localPos.x - Math.sin(camYaw) * Math.cos(camPitch) * lookDist,
+            eyeY - Math.sin(camPitch) * lookDist,
+            localPos.z - Math.cos(camYaw) * Math.cos(camPitch) * lookDist
+          );
+          camera.lookAt(camLookAt);
+        } else {
+          const horizDist = Math.cos(camPitch) * camDist;
+          const vertDist = Math.sin(camPitch) * camDist;
+          camGoalPos.set(
+            localPos.x + Math.sin(camYaw) * horizDist,
+            localPos.y + 1.55 + vertDist,
+            localPos.z + Math.cos(camYaw) * horizDist
+          );
+          camera.position.lerp(camGoalPos, camLerp);
+          camLookAt.set(localPos.x, localPos.y + 1.25, localPos.z);
+          camera.lookAt(camLookAt);
+        }
 
         const speed = Math.hypot(localVel.x, localVel.z);
         if (!onSled && speed > 0.25) {
@@ -738,6 +892,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   return {
     setPlayMode,
     isPlayMode: () => playMode,
+    toggleViewMode,
     toggleSled,
     buildSnowmanHere,
     setOutfit,

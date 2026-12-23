@@ -713,6 +713,7 @@ const winterGame = createWinterPlayground({
 });
 
 const btnPlayMode = document.getElementById('btn-play-mode');
+const btnToggleView = document.getElementById('btn-toggle-view');
 const btnToggleSled = document.getElementById('btn-toggle-sled');
 const btnBuildSnowman = document.getElementById('btn-build-snowman');
 const gamePlayerNameInput = document.getElementById('game-player-name');
@@ -722,12 +723,29 @@ const outfitScarfSel = document.getElementById('outfit-scarf');
 
 if (btnPlayMode) {
   btnPlayMode.addEventListener('click', () => {
+    btnPlayMode.blur();
     if (!cardDismissed) return;
     winterGame.setPlayMode(!winterGame.isPlayMode());
   });
 }
-if (btnToggleSled) btnToggleSled.addEventListener('click', () => winterGame.toggleSled());
-if (btnBuildSnowman) btnBuildSnowman.addEventListener('click', () => winterGame.buildSnowmanHere());
+if (btnToggleView) {
+  btnToggleView.addEventListener('click', () => {
+    btnToggleView.blur();
+    winterGame.toggleViewMode();
+  });
+}
+if (btnToggleSled) {
+  btnToggleSled.addEventListener('click', () => {
+    btnToggleSled.blur();
+    winterGame.toggleSled();
+  });
+}
+if (btnBuildSnowman) {
+  btnBuildSnowman.addEventListener('click', () => {
+    btnBuildSnowman.blur();
+    winterGame.buildSnowmanHere();
+  });
+}
 if (gamePlayerNameInput) {
   gamePlayerNameInput.value = snowGame.getPlayerName();
   const syncName = (val) => {
