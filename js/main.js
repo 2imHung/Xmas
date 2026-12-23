@@ -11,8 +11,8 @@ import { createSantaAndCard } from './santa-sleigh.js';
 import { createAnimator } from './animation.js';
 import { createLightingAndFX } from './lighting-fx.js';
 import { createPostProcessing, createSoundEngine } from './post-audio.js';
-import { createSnowClearGame } from './snow-game.js';
-import { createWinterPlayground } from './winter-game.js';
+import { createSnowClearGame } from './snow-game.js?v=20261223c';
+import { createWinterPlayground } from './winter-game.js?v=20261223c';
 
 // ============================================================================
 // DOM Elements & Internal Staff Greeting Hydration
@@ -857,9 +857,6 @@ function animate() {
   if (snowGame) {
     snowGame.update(now, dt);
   }
-  if (winterGame) {
-    winterGame.update(now, dt);
-  }
   if (snowFullBanner && fx?.getSnowFullness) {
     if (!cardDismissed) {
       if (snowFullShown) {
@@ -913,6 +910,11 @@ function animate() {
       if (ctaHint) ctaHint.textContent = 'Quẹt hoặc chạm lên tấm thiệp để gạt tuyết';
       ctaWrap.classList.add('visible');
     }
+  }
+
+  // Run Winter Playground AFTER animator so 1st/3rd-person follow camera always takes priority
+  if (winterGame) {
+    winterGame.update(now, dt);
   }
 
   renderer.render(scene, camera);
