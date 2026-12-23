@@ -70,15 +70,28 @@ function tickWorldState() {
   }
 }
 
+function saveWorldStateNow() {
+  tickWorldState();
+  worldDirty = false;
+  try {
+    fs.writeFileSync(WORLD_FILE, JSON.stringify(worldState), 'utf8');
+  } catch {}
+}
+
 setInterval(() => {
   tickWorldState();
-  if (worldDirty) {
-    worldDirty = false;
-    try {
-      fs.writeFileSync(WORLD_FILE, JSON.stringify(worldState), 'utf8');
-    } catch {}
-  }
+  if (worldDirty) saveWorldStateNow();
 }, 8000);
+
+// Flush latest world state immediately when systemd restarts/stops xmas-card
+process.on('SIGTERM', () => {
+  saveWorldStateNow();
+  process.exit(0);
+});
+process.on('SIGINT', () => {
+  saveWorldStateNow();
+  process.exit(0);
+});
 
 const clients = new Map(); // id -> { res, player }
 
