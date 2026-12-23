@@ -680,7 +680,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     }
   });
 
-  // Keyboard controls (WASD / Arrow keys, Space = Jump, V = Toggle 1st/3rd person, E = Sled, B = Snowman)
+  // Keyboard controls using hardware e.code (immune to Vietnamese Unikey/Telex IME & CapsLock!)
   const keys = {};
   function clearKeys() {
     for (const k in keys) keys[k] = false;
@@ -689,7 +689,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   window.addEventListener('keydown', (e) => {
     if (!playMode) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-    if (e.code === 'Space' || e.key === ' ') {
+    const code = e.code;
+    if (code === 'Space') {
       e.preventDefault();
       if (isGrounded && !dead) {
         jumpVel = onSled ? 5.8 : 6.9;
@@ -697,13 +698,17 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
       }
       return;
     }
-    const k = e.key.toLowerCase();
-    keys[k] = true;
-    if (k === 'e') toggleSled();
-    if (k === 'b') buildSnowmanHere();
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+      e.preventDefault();
+    }
+    keys[code] = true;
+    if (!e.repeat) {
+      if (code === 'KeyE') toggleSled();
+      if (code === 'KeyB') buildSnowmanHere();
+    }
   });
   window.addEventListener('keyup', (e) => {
-    keys[e.key.toLowerCase()] = false;
+    keys[e.code] = false;
   });
 
   // PUBG-style Pointer Lock mouse controls:
@@ -863,13 +868,13 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
           sendAvatarState(true);
         }
       } else {
-        // Smooth camera-relative movement (WASD / Arrow keys follow camera yaw)
+        // Smooth camera-relative movement (hardware e.code — zero Unikey/Telex lag or stuck keys!)
         let inputFwd = 0;
         let inputRight = 0;
-        if (keys['w'] || keys['arrowup']) inputFwd += 1;
-        if (keys['s'] || keys['arrowdown']) inputFwd -= 1;
-        if (keys['d'] || keys['arrowright']) inputRight += 1;
-        if (keys['a'] || keys['arrowleft']) inputRight -= 1;
+        if (keys['KeyW'] || keys['ArrowUp']) inputFwd += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) inputFwd -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) inputRight += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) inputRight -= 1;
 
         const fwdX = -Math.sin(camYaw);
         const fwdZ = -Math.cos(camYaw);
@@ -879,7 +884,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         let moveX = fwdX * inputFwd + rightX * inputRight;
         let moveZ = fwdZ * inputFwd + rightZ * inputRight;
 
-        const sprinting = !!(keys['shift']);
+        const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
         const maxSpeed = onSled ? (sprinting ? 10.2 : 8.2) : (sprinting ? 6.4 : 4.5);
         const accelRate = onSled ? 5.2 : 14.0;
         const dampRate = onSled ? 2.4 : 11.0;
