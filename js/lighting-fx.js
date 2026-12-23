@@ -267,14 +267,7 @@ export function createLightingAndFX(THREE, scene, renderer) {
     }
 
     float fbm(vec2 p) {
-      float v = 0.0;
-      float amp = 0.5;
-      for (int i = 0; i < 4; i++) {
-        v += amp * vnoise(p);
-        p = p * 2.04 + vec2(13.7, 7.3);
-        amp *= 0.5;
-      }
-      return v;
+      return 0.65 * vnoise(p) + 0.35 * vnoise(p * 2.04 + vec2(13.7, 7.3));
     }
 
     void main() {
@@ -360,7 +353,6 @@ export function createLightingAndFX(THREE, scene, renderer) {
   createAuroraRibbon({ width: 102, height: 17.5, y: 15.8, z: -24, arcZ: 5.8, tiltY: 1.3, phase: 0.0, opacity: 0.92 });
   createAuroraRibbon({ width: 96, height: 18.5, y: 18.2, z: -31, arcZ: 6.8, tiltY: -1.5, phase: 2.1, opacity: 0.78 });
   createAuroraRibbon({ width: 90, height: 16.0, y: 14.6, z: -38, arcZ: 5.0, tiltY: 0.9, phase: 4.3, opacity: 0.62 });
-  createAuroraRibbon({ width: 84, height: 15.0, y: 20.0, z: -44, arcZ: 4.2, tiltY: -0.6, phase: 5.7, opacity: 0.48 });
   scene.add(auroraGroup);
 
   // --------------------------------------------------------------------------
@@ -919,11 +911,11 @@ export function createLightingAndFX(THREE, scene, renderer) {
         return clearedAmount;
       },
 
-      syncGPU() {
+      syncGPU(recomputeNormals = false) {
         if (!surface.dirty) return;
         alphaTex.needsUpdate = true;
         posAttr.needsUpdate = true;
-        geo.computeVertexNormals();
+        if (recomputeNormals) geo.computeVertexNormals();
         surface.dirty = false;
       },
 
@@ -957,10 +949,10 @@ export function createLightingAndFX(THREE, scene, renderer) {
     zMin: 7.4,
     zMax: 35.2,
     baseY: 0.008,
-    segX: 96,
-    segZ: 56,
-    canvasW: 512,
-    canvasH: 256,
+    segX: 64,
+    segZ: 36,
+    canvasW: 384,
+    canvasH: 192,
     edgeMargin: 0.55,
     maxHeight: 1.04
   });
@@ -974,10 +966,10 @@ export function createLightingAndFX(THREE, scene, renderer) {
     zMin: 2.55,
     zMax: 7.30,
     baseY: 0.168,
-    segX: 92,
-    segZ: 18,
-    canvasW: 512,
-    canvasH: 112,
+    segX: 64,
+    segZ: 14,
+    canvasW: 384,
+    canvasH: 96,
     edgeMargin: 0.34,
     maxHeight: 0.88,
     maxHeightFn(wx, wz) {
@@ -1072,18 +1064,20 @@ export function createLightingAndFX(THREE, scene, renderer) {
   }
 
   let accumSyncTimer = 0;
+  let accumSyncTick = 0;
 
   function resetSnow() {
     for (let s = 0; s < snowSurfaces.length; s++) {
       snowSurfaces[s].reset();
     }
     accumSyncTimer = 0;
+    accumSyncTick = 0;
   }
 
   // --------------------------------------------------------------------------
-  // 6. 3D snowfall (2800 flakes covering hero zone + wide street/roofs)
+  // 6. 3D snowfall (1800 flakes — smooth 60 FPS on desktop & mobile)
   // --------------------------------------------------------------------------
-  const snowCount = 2800;
+  const snowCount = 1800;
   const snowPos = new Float32Array(snowCount * 3);
   const snowVel = new Float32Array(snowCount * 3);
 
@@ -1442,9 +1436,11 @@ export function createLightingAndFX(THREE, scene, renderer) {
     let total = 0;
     if (surfIdx !== null && surfIdx >= 0 && surfIdx < snowSurfaces.length) {
       total += snowSurfaces[surfIdx].clear(wx, wz, radius, strength);
+      snowSurfaces[surfIdx].syncGPU(true);
     } else {
       for (let s = 0; s < snowSurfaces.length; s++) {
         total += snowSurfaces[s].clear(wx, wz, radius, strength);
+        snowSurfaces[s].syncGPU(true);
       }
     }
     return total;
@@ -1544,12 +1540,14 @@ export function createLightingAndFX(THREE, scene, renderer) {
     }
     if (sprayActive) sprayGeo.attributes.position.needsUpdate = true;
 
-    // Throttle alphaMap + vertex heightfield + normals upload to ~12 Hz for locked 60 FPS
+    // Throttle alphaMap + vertex heightfield upload to ~6 Hz (normals every 3rd tick) for locked 60 FPS
     accumSyncTimer += dt;
-    if (accumSyncTimer >= 0.08) {
+    if (accumSyncTimer >= 0.16) {
       accumSyncTimer = 0;
+      accumSyncTick++;
+      const doNormals = (accumSyncTick % 3) === 0;
       for (let s = 0; s < snowSurfaces.length; s++) {
-        snowSurfaces[s].syncGPU();
+        snowSurfaces[s].syncGPU(doNormals);
       }
     }
 

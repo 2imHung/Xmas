@@ -73,12 +73,13 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.set(-14, 27.8, 13.5);
 
+const isMobileDevice = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 const renderer = new THREE.WebGLRenderer({
-  antialias: true,
+  antialias: !isMobileDevice,
   powerPreference: 'high-performance',
   alpha: false
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.0 : 1.2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;

@@ -2129,6 +2129,13 @@ function createCartoonChristmasTree(THREE, animatedTreeBulbs, starMat, bare = fa
   tree.add(innerCore);
 
   // Dense layered whorls of individual woody branches + lush overlapping pine-needle fronds
+  // Batched into 2 InstancedMesh objects per tree (1,740 draw calls -> 6 draw calls across 3 trees!)
+  const limbMatrices = [];
+  const frondMatrices = [];
+  const pivotObj = new THREE.Object3D();
+  const childObj = new THREE.Object3D();
+  const matWorld = new THREE.Matrix4();
+
   for (let tier = 0; tier < tiers; tier++) {
     const frac = tier / Math.max(1, tiers - 1); // 0 = bottom, 1 = top
     const yTier = trunkHeight + frac * (foliageHeight - 0.22);
@@ -2145,51 +2152,67 @@ function createCartoonChristmasTree(THREE, animatedTreeBulbs, starMat, bare = fa
       const frondW = len * (0.94 + (1 - frac) * 0.16);
       const crossRoll = tier === 0 ? 0.42 : 0.60;
 
-      const branchPivot = new THREE.Group();
-      branchPivot.position.set(0, yTier + jitter * 0.04, 0);
-      branchPivot.rotation.order = 'YXZ';
-      branchPivot.rotation.set(droopPitch + jitter * 0.08, yaw, 0);
+      pivotObj.position.set(0, yTier + jitter * 0.04, 0);
+      pivotObj.rotation.order = 'YXZ';
+      pivotObj.rotation.set(droopPitch + jitter * 0.08, yaw, 0);
+      pivotObj.scale.set(1, 1, 1);
+      pivotObj.updateMatrix();
 
       // Subtle woody limb underneath the needles
-      const limb = new THREE.Mesh(limbGeo, barkMat);
-      limb.scale.set(1 - frac * 0.5, 1 - frac * 0.5, len * 0.74);
-      branchPivot.add(limb);
+      childObj.position.set(0, 0, 0);
+      childObj.rotation.set(0, 0, 0);
+      childObj.scale.set(1 - frac * 0.5, 1 - frac * 0.5, len * 0.74);
+      childObj.updateMatrix();
+      matWorld.multiplyMatrices(pivotObj.matrix, childObj.matrix);
+      limbMatrices.push(matWorld.clone());
 
       // Main arched horizontal needle bough
-      const mainFrond = new THREE.Mesh(frondGeo, frondMat);
-      mainFrond.scale.set(frondW, 1, len);
-      branchPivot.add(mainFrond);
+      childObj.rotation.set(0, 0, 0);
+      childObj.scale.set(frondW, 1, len);
+      childObj.updateMatrix();
+      matWorld.multiplyMatrices(pivotObj.matrix, childObj.matrix);
+      frondMatrices.push(matWorld.clone());
 
       // Crossed vertical/angled needle fronds for thick 3D fullness from every angle
-      const crossFrond = new THREE.Mesh(frondGeo, frondMat);
-      crossFrond.scale.set(frondW * 0.88, 1, len * 0.96);
-      crossFrond.rotation.z = crossRoll;
-      branchPivot.add(crossFrond);
+      childObj.rotation.set(0, 0, crossRoll);
+      childObj.scale.set(frondW * 0.88, 1, len * 0.96);
+      childObj.updateMatrix();
+      matWorld.multiplyMatrices(pivotObj.matrix, childObj.matrix);
+      frondMatrices.push(matWorld.clone());
 
-      const crossFrond2 = new THREE.Mesh(frondGeo, frondMat);
-      crossFrond2.scale.set(frondW * 0.88, 1, len * 0.96);
-      crossFrond2.rotation.z = -crossRoll;
-      branchPivot.add(crossFrond2);
-
-      tree.add(branchPivot);
+      childObj.rotation.set(0, 0, -crossRoll);
+      childObj.scale.set(frondW * 0.88, 1, len * 0.96);
+      childObj.updateMatrix();
+      matWorld.multiplyMatrices(pivotObj.matrix, childObj.matrix);
+      frondMatrices.push(matWorld.clone());
     }
   }
 
   // Clean pointed pine-needle apex spire (YXZ order so fronds wrap tightly upward, never splaying sideways)
   for (let s = 0; s < 4; s++) {
-    const tip = new THREE.Mesh(frondGeo, frondMat);
-    tip.position.set(0, totalHeight - 0.30, 0);
-    tip.rotation.order = 'YXZ';
-    tip.rotation.set(-Math.PI / 2 + 0.09, (s * Math.PI * 2) / 4, 0);
-    tip.scale.set(0.18, 1, 0.34);
-    tree.add(tip);
+    pivotObj.position.set(0, totalHeight - 0.30, 0);
+    pivotObj.rotation.order = 'YXZ';
+    pivotObj.rotation.set(-Math.PI / 2 + 0.09, (s * Math.PI * 2) / 4, 0);
+    pivotObj.scale.set(0.18, 1, 0.34);
+    pivotObj.updateMatrix();
+    frondMatrices.push(pivotObj.matrix.clone());
   }
-  const leaderTip = new THREE.Mesh(frondGeo, frondMat);
-  leaderTip.position.set(0, totalHeight - 0.18, 0);
-  leaderTip.rotation.order = 'YXZ';
-  leaderTip.rotation.set(-Math.PI / 2, 0, 0);
-  leaderTip.scale.set(0.12, 1, 0.26);
-  tree.add(leaderTip);
+  pivotObj.position.set(0, totalHeight - 0.18, 0);
+  pivotObj.rotation.order = 'YXZ';
+  pivotObj.rotation.set(-Math.PI / 2, 0, 0);
+  pivotObj.scale.set(0.12, 1, 0.26);
+  pivotObj.updateMatrix();
+  frondMatrices.push(pivotObj.matrix.clone());
+
+  const limbInstanced = new THREE.InstancedMesh(limbGeo, barkMat, limbMatrices.length);
+  for (let i = 0; i < limbMatrices.length; i++) limbInstanced.setMatrixAt(i, limbMatrices[i]);
+  limbInstanced.instanceMatrix.needsUpdate = true;
+  tree.add(limbInstanced);
+
+  const frondInstanced = new THREE.InstancedMesh(frondGeo, frondMat, frondMatrices.length);
+  for (let i = 0; i < frondMatrices.length; i++) frondInstanced.setMatrixAt(i, frondMatrices[i]);
+  frondInstanced.instanceMatrix.needsUpdate = true;
+  tree.add(frondInstanced);
 
   if (bare) {
     return tree;
