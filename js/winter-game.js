@@ -371,7 +371,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
 
   let playMode = false;
   let onSled = false;
-  let viewMode = 'third'; // 'third' | 'first'
+  let viewMode = 'first'; // First-person FPS mode only
   let hp = 5;
   let dead = false;
   let respawnTimer = 0;
@@ -685,7 +685,6 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     keys[k] = true;
     if (k === 'e') toggleSled();
     if (k === 'b') buildSnowmanHere();
-    if (k === 'v') toggleViewMode();
   });
   window.addEventListener('keyup', (e) => {
     keys[e.key.toLowerCase()] = false;
@@ -768,24 +767,14 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   }
 
   function updateViewUI() {
-    const viewBtn = document.getElementById('btn-toggle-view');
     const crosshair = document.getElementById('game-crosshair');
     const hint = document.getElementById('game-lock-hint');
-    if (viewBtn) {
-      viewBtn.textContent = viewMode === 'first' ? '👁️ Góc nhìn thứ 1 (V)' : '👁️ Góc nhìn thứ 3 (V)';
-      viewBtn.classList.toggle('active', viewMode === 'first');
-    }
     if (crosshair) crosshair.style.display = playMode ? 'block' : 'none';
     if (hint) hint.style.display = playMode && !pointerLocked ? 'block' : 'none';
-    if (localAvatar) localAvatar.visible = playMode && viewMode === 'third';
+    if (localAvatar) localAvatar.visible = false;
   }
 
-  function toggleViewMode() {
-    if (!playMode) return;
-    viewMode = viewMode === 'third' ? 'first' : 'third';
-    camPitch = Math.max(-0.55, Math.min(0.6, camPitch));
-    updateViewUI();
-  }
+  function toggleViewMode() {}
 
   function setPlayMode(enabled) {
     playMode = !!enabled;
@@ -919,43 +908,24 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         localAvatar.position.copy(localPos);
         localAvatar.rotation.y = localRotY;
 
-        // Smooth PUBG-style Camera (Over-the-shoulder 3rd-Person or 1st-Person + ADS zoom)
-        const camLerp = 1 - Math.exp(-16 * dt);
+        // Smooth 1st-Person FPS Camera + ADS right-click FOV zoom
+        const targetFov = aimingADS ? 30 : 44;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-14 * dt));
+          camera.updateProjectionMatrix();
+        }
         const lookDist = 16;
         const aimDirX = -Math.sin(camYaw) * Math.cos(camPitch);
         const aimDirY = -Math.sin(camPitch);
         const aimDirZ = -Math.cos(camYaw) * Math.cos(camPitch);
-
-        if (viewMode === 'first') {
-          const eyeY = localPos.y + (onSled ? 1.54 : 1.34);
-          camera.position.set(localPos.x, eyeY, localPos.z);
-          camLookAt.set(
-            localPos.x + aimDirX * lookDist,
-            eyeY + aimDirY * lookDist,
-            localPos.z + aimDirZ * lookDist
-          );
-          camera.lookAt(camLookAt);
-        } else {
-          const activeDist = aimingADS ? Math.max(2.2, camDist * 0.55) : camDist;
-          const shoulder = aimingADS ? 0.55 : 0.65;
-          const horizDist = Math.cos(camPitch) * activeDist;
-          const vertDist = Math.sin(camPitch) * activeDist;
-          const pivotX = localPos.x + rightX * shoulder;
-          const pivotY = localPos.y + 1.48;
-          const pivotZ = localPos.z + rightZ * shoulder;
-          camGoalPos.set(
-            pivotX + Math.sin(camYaw) * horizDist,
-            pivotY + vertDist,
-            pivotZ + Math.cos(camYaw) * horizDist
-          );
-          camera.position.lerp(camGoalPos, camLerp);
-          camLookAt.set(
-            pivotX + aimDirX * lookDist,
-            pivotY + aimDirY * lookDist,
-            pivotZ + aimDirZ * lookDist
-          );
-          camera.lookAt(camLookAt);
-        }
+        const eyeY = localPos.y + (onSled ? 1.54 : 1.34);
+        camera.position.set(localPos.x, eyeY, localPos.z);
+        camLookAt.set(
+          localPos.x + aimDirX * lookDist,
+          eyeY + aimDirY * lookDist,
+          localPos.z + aimDirZ * lookDist
+        );
+        camera.lookAt(camLookAt);
 
         const speed = Math.hypot(localVel.x, localVel.z);
         if (!onSled && speed > 0.25) {

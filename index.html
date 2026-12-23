@@ -796,10 +796,9 @@
     </div>
     <input id="game-player-name" type="text" maxlength="24" placeholder="Tên nhân vật của bạn..." style="width:100%;padding:6px 10px;border-radius:10px;border:1px solid rgba(253,224,71,0.4);background:rgba(15,23,42,0.75);color:#fff;font-family:inherit;font-size:0.78rem;outline:none;" />
     <div class="snow-tool-grid">
-      <button class="snow-tool-btn" id="btn-toggle-view" type="button">👁️ Góc nhìn thứ 3 (V)</button>
-      <button class="snow-tool-btn" id="btn-toggle-sled" type="button">🛷 Lên xe trượt (E)</button>
+      <button class="snow-tool-btn" id="btn-toggle-sled" type="button">🛷 Xe tuần lộc (E)</button>
+      <button class="snow-tool-btn" id="btn-build-snowman" type="button">⛄ Nặn người tuyết (B)</button>
     </div>
-    <button class="snow-tool-btn" id="btn-build-snowman" type="button" style="width:100%;">⛄ Nặn người tuyết ngay trước mặt (B)</button>
     <div style="font-size:0.72rem;font-weight:800;color:#bae6fd;margin-top:2px;">👕 Tùy chỉnh trang phục:</div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
       <select id="outfit-coat" style="padding:5px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid rgba(186,230,253,0.3);font-size:0.74rem;font-family:inherit;">
@@ -824,7 +823,7 @@
       </select>
     </div>
     <div style="font-size:0.7rem;opacity:0.84;line-height:1.4;">
-      <strong>Click màn hình</strong>: Khóa chuột lia tâm ngắm · <strong>WASD</strong>: Đi · <strong>Shift</strong>: Chạy nhanh · <strong>Space</strong>: Nhảy · <strong>Click trái</strong>: Ném tuyết · <strong>Giữ chuột phải</strong>: Ngắm gần · <strong>V</strong>: Đổi 1st/3rd · <strong>E</strong>: Xe tuần lộc · <strong>B</strong>: Người tuyết · <strong>ESC</strong>: Nhả chuột
+      <strong>Click màn hình</strong>: Khóa chuột lia tâm ngắm · <strong>WASD</strong>: Đi · <strong>Shift</strong>: Chạy nhanh · <strong>Space</strong>: Nhảy · <strong>Click trái</strong>: Ném tuyết · <strong>Giữ chuột phải</strong>: Zoom ngắm · <strong>E</strong>: Xe tuần lộc · <strong>B</strong>: Người tuyết · <strong>ESC</strong>: Nhả chuột
     </div>
   </div>
 
@@ -959,7 +958,7 @@
         });
       }
     } else {
-      import('./js/main.js?v=20261223e');
+      import('./js/main.js?v=20261223f');
     }
   </script>
 </body>
