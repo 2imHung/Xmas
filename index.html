@@ -775,9 +775,18 @@
     </div>
   </header>
 
-  <!-- Snowball Fight Kill-Feed Toast & 1st-Person Crosshair -->
+  <!-- Snowball Fight Kill-Feed Toast & PUBG-Style Crosshair -->
   <div id="game-kill-feed" style="display:none;position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:26;padding:8px 18px;border-radius:999px;background:rgba(15,23,42,0.9);border:1.5px solid #ffd166;color:#fff9ec;font-size:0.84rem;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,0.45);white-space:nowrap;"></div>
-  <div id="game-crosshair" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:24;pointer-events:none;width:18px;height:18px;border:2px solid rgba(255,255,255,0.85);border-radius:50%;box-shadow:0 0 8px rgba(0,0,0,0.55);"></div>
+  <div id="game-crosshair" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:24;pointer-events:none;width:24px;height:24px;">
+    <div style="position:absolute;top:11px;left:0;width:8px;height:2px;background:#fff;box-shadow:0 0 4px #000;"></div>
+    <div style="position:absolute;top:11px;right:0;width:8px;height:2px;background:#fff;box-shadow:0 0 4px #000;"></div>
+    <div style="position:absolute;left:11px;top:0;width:2px;height:8px;background:#fff;box-shadow:0 0 4px #000;"></div>
+    <div style="position:absolute;left:11px;bottom:0;width:2px;height:8px;background:#fff;box-shadow:0 0 4px #000;"></div>
+    <div style="position:absolute;left:11px;top:11px;width:2px;height:2px;background:#fde047;"></div>
+  </div>
+  <div id="game-lock-hint" style="display:none;position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:24;pointer-events:none;padding:8px 16px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid rgba(253,224,71,0.55);color:#fff9ec;font-size:0.82rem;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,0.4);">
+    🎯 Click vào màn hình để khóa chuột & lia tâm ngắm như PUBG (Nhấn ESC để hiện lại chuột)
+  </div>
 
   <!-- Winter Playground Toolbar (Avatar, Outfit, Sled, Snowman, Snowball Fight) -->
   <div class="snow-toolbar" id="game-toolbar" style="max-width:320px;">
@@ -815,7 +824,7 @@
       </select>
     </div>
     <div style="font-size:0.7rem;opacity:0.84;line-height:1.4;">
-      <strong>WASD / Mũi tên</strong>: Đi · <strong>Space</strong>: Nhảy · <strong>Giữ chuột phải</strong>: Xoay cam · <strong>Click trái</strong>: Ném cầu tuyết · <strong>V</strong>: Đổi góc nhìn (1st/3rd) · <strong>E</strong>: Xe trượt · <strong>B</strong>: Người tuyết
+      <strong>Click màn hình</strong>: Khóa chuột lia tâm ngắm · <strong>WASD</strong>: Đi · <strong>Shift</strong>: Chạy nhanh · <strong>Space</strong>: Nhảy · <strong>Click trái</strong>: Ném tuyết · <strong>Giữ chuột phải</strong>: Ngắm gần · <strong>V</strong>: Đổi 1st/3rd · <strong>E</strong>: Xe tuần lộc · <strong>B</strong>: Người tuyết · <strong>ESC</strong>: Nhả chuột
     </div>
   </div>
 
@@ -950,7 +959,7 @@
         });
       }
     } else {
-      import('./js/main.js?v=20261223c');
+      import('./js/main.js?v=20261223d');
     }
   </script>
 </body>
