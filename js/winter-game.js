@@ -421,7 +421,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     localAvatar.position.copy(localPos);
     localAvatar.rotation.y = localRotY;
     localAvatar.userData.sled.visible = onSled;
-    localAvatar.userData.bodyGroup.position.y = onSled ? 0.24 : 0;
+    localAvatar.userData.bodyGroup.visible = false;
+    if (localBadge) localBadge.visible = false;
     localAvatar.visible = playMode;
     scene.add(localAvatar);
   }
@@ -431,6 +432,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     if (!localAvatar) return;
     if (localBadge) localAvatar.remove(localBadge);
     localBadge = createAvatarBadge(THREE, net.getPlayerName(), hp, dead);
+    localBadge.visible = false;
     localAvatar.add(localBadge);
   }
 
@@ -771,7 +773,12 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     const hint = document.getElementById('game-lock-hint');
     if (crosshair) crosshair.style.display = playMode ? 'block' : 'none';
     if (hint) hint.style.display = playMode && !pointerLocked ? 'block' : 'none';
-    if (localAvatar) localAvatar.visible = false;
+    if (localAvatar) {
+      localAvatar.visible = playMode;
+      localAvatar.userData.bodyGroup.visible = false;
+      if (localBadge) localBadge.visible = false;
+      localAvatar.userData.sled.visible = onSled;
+    }
   }
 
   function toggleViewMode() {}
