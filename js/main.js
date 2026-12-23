@@ -197,6 +197,7 @@ function closeGreetingModal() {
   if (!cardModal.classList.contains('open')) return;
   cardModal.classList.remove('open');
   cardDismissed = true;
+  if (hudActions) hudActions.classList.add('visible');
   if (santaSystem?.cardGroup) santaSystem.cardGroup.visible = false;
   // Unlock free 360° look-around right from current camera view without auto-zooming out
   if (!controls.enabled) {
@@ -261,7 +262,7 @@ function startExperience() {
   updateMuteButton();
 
   splashScreen.classList.add('hidden');
-  hudActions.classList.add('visible');
+  if (hudActions) hudActions.classList.remove('visible');
 }
 
 function replayExperience() {
@@ -273,6 +274,10 @@ function replayExperience() {
   snowBrushed = false;
   brushingNow = false;
   cardDismissed = false;
+  if (hudActions) hudActions.classList.remove('visible');
+  if (snowGame?.isSnowMode()) snowGame.setSnowMode(false);
+  if (winterGame?.isPlayMode()) winterGame.setPlayMode(false);
+  if (snowFullBanner) { snowFullBanner.style.display = 'none'; snowFullShown = false; }
   controls.minDistance = 1.5;
   controls.enabled = false;
   ctaWrap.classList.remove('visible');
@@ -687,6 +692,7 @@ if (snowPlayerNameInput) {
 }
 if (btnSnowMode) {
   btnSnowMode.addEventListener('click', () => {
+    if (!cardDismissed) return;
     const next = !snowGame.isSnowMode();
     if (next && winterGame?.isPlayMode()) winterGame.setPlayMode(false);
     snowGame.setSnowMode(next);
@@ -715,7 +721,10 @@ const outfitHatSel = document.getElementById('outfit-hat');
 const outfitScarfSel = document.getElementById('outfit-scarf');
 
 if (btnPlayMode) {
-  btnPlayMode.addEventListener('click', () => winterGame.setPlayMode(!winterGame.isPlayMode()));
+  btnPlayMode.addEventListener('click', () => {
+    if (!cardDismissed) return;
+    winterGame.setPlayMode(!winterGame.isPlayMode());
+  });
 }
 if (btnToggleSled) btnToggleSled.addEventListener('click', () => winterGame.toggleSled());
 if (btnBuildSnowman) btnBuildSnowman.addEventListener('click', () => winterGame.buildSnowmanHere());
@@ -782,7 +791,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     handleCardAction();
     return;
   }
-  if (experienceStarted && !snowGame.isSnowMode() && (cardDismissed || controls.enabled) && hitTestTree(e.clientX, e.clientY)) {
+  if (experienceStarted && cardDismissed && !snowGame.isSnowMode() && hitTestTree(e.clientX, e.clientY)) {
     openTreeModal();
   }
 });
@@ -834,13 +843,20 @@ function animate() {
     winterGame.update(now, dt);
   }
   if (snowFullBanner && fx?.getSnowFullness) {
-    const fullness = fx.getSnowFullness();
-    if (!snowFullShown && fullness >= 0.75) {
-      snowFullShown = true;
-      snowFullBanner.style.display = 'block';
-    } else if (snowFullShown && fullness < 0.58) {
-      snowFullShown = false;
-      snowFullBanner.style.display = 'none';
+    if (!cardDismissed) {
+      if (snowFullShown) {
+        snowFullShown = false;
+        snowFullBanner.style.display = 'none';
+      }
+    } else {
+      const fullness = fx.getSnowFullness();
+      if (!snowFullShown && fullness >= 0.75) {
+        snowFullShown = true;
+        snowFullBanner.style.display = 'block';
+      } else if (snowFullShown && fullness < 0.58) {
+        snowFullShown = false;
+        snowFullBanner.style.display = 'none';
+      }
     }
   }
 
