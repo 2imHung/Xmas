@@ -877,13 +877,20 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
           sendAvatarState(true);
         }
       } else {
-        // Smooth camera-relative movement (hardware e.code — zero Unikey/Telex lag or stuck keys!)
+        // Smooth Arrow-key aim rotation (great for laptop touchpad users when Windows Palm Rejection blocks touchpad during WASD!)
+        const keyTurnSpeed = 2.1;
+        if (keys['ArrowLeft']) camYaw += keyTurnSpeed * dt;
+        if (keys['ArrowRight']) camYaw -= keyTurnSpeed * dt;
+        if (keys['ArrowUp']) camPitch = Math.max(-0.72, camPitch - 1.4 * dt);
+        if (keys['ArrowDown']) camPitch = Math.min(0.72, camPitch + 1.4 * dt);
+
+        // Smooth camera-relative movement (WASD hardware e.code — zero Unikey/Telex lag or stuck keys!)
         let inputFwd = 0;
         let inputRight = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) inputFwd += 1;
-        if (keys['KeyS'] || keys['ArrowDown']) inputFwd -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) inputRight += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) inputRight -= 1;
+        if (keys['KeyW']) inputFwd += 1;
+        if (keys['KeyS']) inputFwd -= 1;
+        if (keys['KeyD']) inputRight += 1;
+        if (keys['KeyA']) inputRight -= 1;
 
         const fwdX = -Math.sin(camYaw);
         const fwdZ = -Math.cos(camYaw);
