@@ -251,6 +251,8 @@ const server = http.createServer((req, res) => {
         } else if (msg.type === 'avatar_move') {
           if (entry) {
             if (msg.name) entry.player.name = String(msg.name).slice(0, 28);
+            const prevAv = entry.player.avatar || { hp: 10, dead: false };
+            // Server-authoritative HP & dead state: ignore client-supplied hp/dead (prevents F12 spoofing!)
             entry.player.avatar = {
               active: !!msg.active,
               x: Number(msg.x) || 0,
@@ -259,8 +261,8 @@ const server = http.createServer((req, res) => {
               vx: Number(msg.vx) || 0,
               vz: Number(msg.vz) || 0,
               rotY: Number(msg.rotY) || 0,
-              hp: Math.max(0, Math.min(10, Number(msg.hp ?? 10))),
-              dead: !!msg.dead,
+              hp: typeof prevAv.hp === 'number' ? prevAv.hp : 10,
+              dead: !!prevAv.dead,
               onSled: !!msg.onSled,
               outfit: msg.outfit && typeof msg.outfit === 'object' ? msg.outfit : null,
             };
@@ -284,7 +286,24 @@ const server = http.createServer((req, res) => {
         } else if (msg.type === 'hit_player') {
           const targetId = String(msg.targetId || '').slice(0, 32);
           const attackerName = entry?.player?.name || String(msg.attackerName || 'Thành viên TM').slice(0, 28);
-          broadcast('hit_player', { id, targetId, attackerName }, null);
+          const targetEntry = clients.get(targetId);
+          if (targetEntry && targetEntry.player.avatar && targetEntry.player.avatar.active && !targetEntry.player.avatar.dead) {
+            const av = targetEntry.player.avatar;
+            av.hp = Math.max(0, (typeof av.hp === 'number' ? av.hp : 10) - 1);
+            if (av.hp <= 0) {
+              av.dead = true;
+              setTimeout(() => {
+                const t = clients.get(targetId);
+                if (t && t.player.avatar) {
+                  t.player.avatar.hp = 10;
+                  t.player.avatar.dead = false;
+                  broadcast('avatar_move', { id: targetId, name: t.player.name, color: t.player.color, avatar: t.player.avatar }, null);
+                }
+              }, 3200);
+            }
+            broadcast('hit_player', { id, targetId, attackerName, hp: av.hp, dead: av.dead }, null);
+            broadcast('avatar_move', { id: targetId, name: targetEntry.player.name, color: targetEntry.player.color, avatar: av }, null);
+          }
         } else if (msg.type === 'build_snowman') {
           const sm = {
             id: `sm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,

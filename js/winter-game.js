@@ -674,10 +674,11 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     }
   });
   net.onServerEvent('hit_player', (d) => {
-    if (d.targetId === playerId && playMode && !dead) {
-      hp = Math.max(0, hp - 1);
+    if (d.targetId === playerId && playMode) {
+      // Sync authoritative HP & dead state from server (anti-F12)
+      hp = typeof d.hp === 'number' ? d.hp : Math.max(0, hp - 1);
       if (fx?.spawnSnowSpray) fx.spawnSnowSpray(localPos.x, localPos.y + 1.0, localPos.z, 22);
-      if (hp <= 0) {
+      if (d.dead || hp <= 0) {
         dead = true;
         respawnTimer = 3.2;
         showFeed(`🥶 ${d.attackerName} vừa hạ gục bạn bằng 10 cầu tuyết! Hồi sinh sau 3 giây...`);
@@ -685,7 +686,6 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         showFeed(`❄️ Bạn vừa trúng cầu tuyết của ${d.attackerName}! (Còn ${hp}/10 ❤️)`);
       }
       refreshLocalBadge();
-      sendAvatarState(true);
     }
   });
 
@@ -1075,7 +1075,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
           const dx = sb.mesh.position.x - rp.x;
           const dy = sb.mesh.position.y - (rp.y + 0.9);
           const dz = sb.mesh.position.z - rp.z;
-          if (dx * dx + dy * dy + dz * dz < 0.72 * 0.72) {
+          if (dx * dx + dy * dy + dz * dz < 0.88 * 0.88) {
             hit = true;
             if (fx?.spawnSnowSpray) fx.spawnSnowSpray(rp.x, rp.y + 1.0, rp.z, 22);
             net.postAction({ type: 'hit_player', targetId: rid, attackerName: net.getPlayerName() });
