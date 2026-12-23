@@ -197,6 +197,7 @@ function closeGreetingModal() {
   if (!cardModal.classList.contains('open')) return;
   cardModal.classList.remove('open');
   cardDismissed = true;
+  try { localStorage.setItem('tm_card_viewed', '1'); } catch {}
   if (hudActions) hudActions.classList.add('visible');
   if (santaSystem?.cardGroup) santaSystem.cardGroup.visible = false;
   // Unlock free 360° look-around right from current camera view without auto-zooming out
@@ -319,6 +320,26 @@ if (btnViewHero) {
 }
 
 btnReplay.addEventListener('click', replayExperience);
+
+// Returning visitors (already viewed the card before F5): jump straight into the live 3D world!
+try {
+  if (localStorage.getItem('tm_card_viewed') === '1') {
+    experienceStarted = true;
+    storyboardStart = performance.now() / 1000 - 30;
+    cardOnGround = true;
+    pickupTriggered = true;
+    povReady = true;
+    snowBrushed = true;
+    cardDismissed = true;
+    if (splashScreen) splashScreen.classList.add('hidden');
+    if (hudActions) hudActions.classList.add('visible');
+    if (santaSystem?.cardGroup) santaSystem.cardGroup.visible = false;
+    camera.position.copy(HERO_CAM_POS);
+    controls.target.copy(HERO_TARGET);
+    controls.enabled = true;
+    controls.update();
+  }
+} catch {}
 
 // Wish form inside the greeting modal
 if (wishForm) {
