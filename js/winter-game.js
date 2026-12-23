@@ -39,14 +39,15 @@ function createAvatarBadge(THREE, name, hp = 10, dead = false) {
   ctx.fill();
   ctx.stroke();
 
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
   // Bold readable player name with subtle dark drop-shadow
   ctx.save();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
   ctx.shadowBlur = 6;
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 34px "Nunito", "Segoe UI", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   ctx.fillText((name || 'Thành viên TM').slice(0, 18), 240, 44);
   ctx.restore();
 
@@ -55,7 +56,7 @@ function createAvatarBadge(THREE, name, hp = 10, dead = false) {
     ctx.fillStyle = '#7dd3fc';
     ctx.fillText('🥶 Đóng băng... hồi sinh!', 240, 90);
   } else {
-    ctx.font = '800 22px "Segoe UI Emoji", Arial, sans-serif';
+    ctx.font = '800 20px "Segoe UI Emoji", Arial, sans-serif';
     const hearts = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, 10 - hp));
     ctx.fillText(hearts, 240, 90);
   }
@@ -478,11 +479,15 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         onSled: !!av.onSled,
         outfitKey,
         targetPos: new THREE.Vector3(av.x, av.y, av.z),
+        velX: av.vx || 0,
+        velZ: av.vz || 0,
         targetRotY: av.rotY || 0,
       };
       remoteAvatars.set(id, entry);
     } else {
       entry.targetPos.set(av.x, av.y, av.z);
+      entry.velX = av.vx || 0;
+      entry.velZ = av.vz || 0;
       entry.targetRotY = av.rotY || 0;
       if (entry.hp !== (av.hp ?? 10) || entry.dead !== !!av.dead || entry.name !== name) {
         entry.hp = av.hp ?? 10;
@@ -778,7 +783,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   let lastAvatarSend = 0;
   function sendAvatarState(force = false) {
     const now = performance.now();
-    if (!force && now - lastAvatarSend < 110) return;
+    if (!force && now - lastAvatarSend < 60) return;
     lastAvatarSend = now;
     net.postAction({
       type: 'avatar_move',
@@ -787,6 +792,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
       x: Number(localPos.x.toFixed(2)),
       y: Number(localPos.y.toFixed(2)),
       z: Number(localPos.z.toFixed(2)),
+      vx: Number(localVel.x.toFixed(2)),
+      vz: Number(localVel.z.toFixed(2)),
       rotY: Number(localRotY.toFixed(2)),
       hp,
       dead,
@@ -1011,10 +1018,31 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
       }
     }
 
-    // Interpolate remote players
+    // Smoothly predict & interpolate remote players (60 FPS dead-reckoning + smooth yaw + leg/reindeer animation)
+    const rLerp = 1 - Math.exp(-14 * dt);
     for (const entry of remoteAvatars.values()) {
-      entry.mesh.position.lerp(entry.targetPos, Math.min(1, dt * 10));
-      entry.mesh.rotation.y = entry.targetRotY;
+      entry.targetPos.x += (entry.velX || 0) * dt;
+      entry.targetPos.z += (entry.velZ || 0) * dt;
+      entry.mesh.position.lerp(entry.targetPos, rLerp);
+      entry.mesh.rotation.y = lerpAngle(entry.mesh.rotation.y, entry.targetRotY, rLerp);
+      const rSpeed = Math.hypot(entry.velX || 0, entry.velZ || 0);
+      if (entry.onSled) {
+        const rLegs = entry.mesh.userData.sled?.userData?.reindeerLegs;
+        if (rLegs && rLegs.length === 4) {
+          const gallop = rSpeed > 0.3 ? Math.sin(now * 16) * 0.55 : 0;
+          rLegs[0].rotation.x = gallop;
+          rLegs[1].rotation.x = gallop * 0.85;
+          rLegs[2].rotation.x = -gallop;
+          rLegs[3].rotation.x = -gallop * 0.85;
+        }
+      } else if (rSpeed > 0.25) {
+        const walk = Math.sin(now * 12) * 0.45;
+        entry.mesh.userData.leftLeg.rotation.x = walk;
+        entry.mesh.userData.rightLeg.rotation.x = -walk;
+      } else {
+        entry.mesh.userData.leftLeg.rotation.x = 0;
+        entry.mesh.userData.rightLeg.rotation.x = 0;
+      }
     }
 
     // Snowmen hit shake

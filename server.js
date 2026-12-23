@@ -256,6 +256,8 @@ const server = http.createServer((req, res) => {
               x: Number(msg.x) || 0,
               y: Number(msg.y) || 0.2,
               z: Number(msg.z) || 6,
+              vx: Number(msg.vx) || 0,
+              vz: Number(msg.vz) || 0,
               rotY: Number(msg.rotY) || 0,
               hp: Math.max(0, Math.min(10, Number(msg.hp ?? 10))),
               dead: !!msg.dead,
