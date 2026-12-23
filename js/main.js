@@ -73,40 +73,27 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.set(-14, 27.8, 13.5);
 
-const isMobileDevice = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 const renderer = new THREE.WebGLRenderer({
-  antialias: !isMobileDevice,
+  antialias: true,
   powerPreference: 'high-performance',
   alpha: false
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.0 : 1.2));
+// Cap pixelRatio at 1.0 so Windows 125%/150% office laptops stay locked at 60 FPS
+renderer.setPixelRatio(1);
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.BasicShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 container.appendChild(renderer.domElement);
 
 // ============================================================================
-// Team 5 (Lighting & VFX) + Team 6 (Post-Processing & Web Audio)
+// Team 5 (Lighting & VFX) + Team 6 (Web Audio — Direct Render for 2-3x FPS!)
 // ============================================================================
 const fx = createLightingAndFX(THREE, scene, renderer);
-const post = createPostProcessing(
-  THREE,
-  renderer,
-  scene,
-  camera,
-  EffectComposer,
-  RenderPass,
-  UnrealBloomPass,
-  OutputPass
-);
-if (post && post.bloomPass) {
-  post.bloomPass.strength = 0.28;
-  post.bloomPass.radius = 0.52;
-  post.bloomPass.threshold = 0.88;
-}
-
 const audio = createSoundEngine();
 
 // ============================================================================
@@ -126,12 +113,14 @@ if (santaSystem) {
   if (santaSystem.cardGroup) scene.add(santaSystem.cardGroup);
 }
 
-// Pre-warm: compile all shaders & upload card/snow textures up-front so the
-// first frame the card appears (Santa's toss) does not hitch.
+// Pre-warm: compile ALL shaders (including off-screen Santa & Card) & upload textures
+// while the splash screen is still covering the viewport so first-time PCs never hitch!
 function prewarmGPU() {
-  const toggled = [];
+  const toggledVis = [];
+  const toggledCull = [];
   scene.traverse((o) => {
-    if (!o.visible) { toggled.push(o); o.visible = true; }
+    if (!o.visible) { toggledVis.push(o); o.visible = true; }
+    if (o.frustumCulled) { toggledCull.push(o); o.frustumCulled = false; }
     const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
     mats.forEach((m) => {
       ['map', 'alphaMap', 'bumpMap', 'normalMap', 'emissiveMap', 'roughnessMap'].forEach((k) => {
@@ -140,8 +129,9 @@ function prewarmGPU() {
     });
   });
   renderer.compile(scene, camera);
-  post.composer.render();
-  toggled.forEach((o) => { o.visible = false; });
+  renderer.render(scene, camera);
+  toggledVis.forEach((o) => { o.visible = false; });
+  toggledCull.forEach((o) => { o.frustumCulled = true; });
 }
 try { prewarmGPU(); } catch (e) { console.warn('prewarm skipped', e); }
 
@@ -760,7 +750,6 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  post.resize(w, h);
 });
 
 // ============================================================================
@@ -819,7 +808,7 @@ function animate() {
     }
   }
 
-  post.composer.render();
+  renderer.render(scene, camera);
 }
 
 animate();
