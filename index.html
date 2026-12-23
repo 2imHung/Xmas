@@ -687,10 +687,56 @@
       color: var(--warm-gold);
     }
 
-    @media (max-width: 600px) {
-      .top-hud { top: 14px; left: 14px; right: 14px; }
-      .cta-button, .splash-btn { font-size: 1.02rem; padding: 12px 22px; }
-      .festive-card { padding: 28px 20px 24px; border-radius: 24px; }
+    @media (max-width: 680px) {
+      .top-hud {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        justify-content: center;
+      }
+      .hud-actions {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding: 2px 2px;
+      }
+      .hud-actions::-webkit-scrollbar {
+        display: none;
+      }
+      .hud-btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 7px 12px;
+        font-size: 0.76rem;
+        border-radius: 999px;
+      }
+      .snow-toolbar {
+        top: 54px;
+        left: 12px;
+        right: 12px;
+        max-width: none;
+        padding: 10px 12px;
+      }
+      .bottom-cta-wrap {
+        bottom: 22px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        justify-content: center;
+      }
+      .cta-button, .splash-btn {
+        font-size: 0.92rem;
+        padding: 12px 20px;
+        white-space: nowrap;
+      }
+      .festive-card {
+        padding: 24px 18px 20px;
+        border-radius: 22px;
+      }
     }
   </style>
 </head>
@@ -717,11 +763,7 @@
   </div>
 
   <!-- Top HUD -->
-  <header class="top-hud">
-    <div class="brand-pill">
-      <span class="brand-dot"></span>
-      <span class="brand-name">Target Media HQ · 156 Hoàng Trọng Mậu</span>
-    </div>
+  <header class="top-hud" style="justify-content:flex-end;">
     <div class="hud-actions" id="hud-actions">
       <span class="hud-btn" id="online-badge" style="cursor:default;pointer-events:none;background:rgba(16,185,129,0.22);border-color:rgba(110,231,183,0.45);">👥 <span id="online-count">1</span> online</span>
       <button class="hud-btn" id="btn-snow-mode" type="button">❄️ Dọn tuyết</button>
