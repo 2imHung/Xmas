@@ -10,12 +10,12 @@ export function createLightingAndFX(THREE, scene, renderer) {
   // --------------------------------------------------------------------------
   if (renderer) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
   }
-  scene.background = new THREE.Color(0x16163a);
-  scene.fog = new THREE.FogExp2(0x1d1c48, 0.0088);
+  scene.background = new THREE.Color(0x101330);
+  scene.fog = new THREE.FogExp2(0x16193e, 0.0082);
 
   // --------------------------------------------------------------------------
   // Shared textures
@@ -48,6 +48,34 @@ export function createLightingAndFX(THREE, scene, renderer) {
     'rgba(255,255,255,0)',
     64
   );
+
+  // BSL / Complementary Minecraft-Shader style warm volumetric lantern & lobby glow halos (0 FPS cost!)
+  const warmHaloTex = createSoftGlowTexture(
+    'rgba(255, 220, 145, 0.72)',
+    'rgba(255, 168, 72, 0.24)',
+    'rgba(255, 130, 40, 0)',
+    128
+  );
+  const volumetricHalos = [];
+  [
+    { x: -2.44, y: 2.15, z: 3.88, s: 2.35, op: 0.62, phase: 0.0 }, // Left gate lantern
+    { x: 2.44, y: 2.15, z: 3.88, s: 2.35, op: 0.62, phase: 1.4 },  // Right gate lantern
+    { x: -3.28, y: 4.95, z: 5.35, s: 4.2, op: 0.56, phase: 2.7 },  // Streetlamp warm halo
+    { x: 0.0, y: 2.65, z: 2.15, s: 5.4, op: 0.32, phase: 0.8 },    // Cozy indoor lobby volumetric spill
+  ].forEach((h) => {
+    const mat = new THREE.SpriteMaterial({
+      map: warmHaloTex,
+      transparent: true,
+      opacity: h.op,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.position.set(h.x, h.y, h.z);
+    sp.scale.set(h.s, h.s, 1);
+    scene.add(sp);
+    volumetricHalos.push({ sp, mat, baseOp: h.op, baseS: h.s, phase: h.phase });
+  });
 
   // --------------------------------------------------------------------------
   // 1. Procedural Pixar twilight IBL (PMREM)
@@ -1492,11 +1520,17 @@ export function createLightingAndFX(THREE, scene, renderer) {
       shadowWarmupFrames--;
     }
 
-    // Moon gentle glow pulse
+    // Moon & warm BSL-style volumetric lantern halo pulse
     const pulse = 1 + Math.sin(t * 0.8) * 0.03;
     moonHalo.scale.set(36 * pulse, 36 * pulse, 1);
     moonHalo.material.opacity = 0.84 + Math.sin(t * 0.8) * 0.06;
     starMat.opacity = 0.86 + Math.sin(t * 1.7) * 0.06;
+    for (let i = 0; i < volumetricHalos.length; i++) {
+      const h = volumetricHalos[i];
+      const breathe = 1 + Math.sin(t * 1.8 + h.phase) * 0.045;
+      h.sp.scale.set(h.baseS * breathe, h.baseS * breathe, 1);
+      h.mat.opacity = h.baseOp * (0.94 + Math.sin(t * 2.4 + h.phase) * 0.06);
+    }
 
     // Aurora Borealis shader time
     for (let i = 0; i < auroraMaterials.length; i++) {
