@@ -305,18 +305,22 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-btnMute.addEventListener('click', () => {
-  audio.setMuted(!audio.isMuted());
-  updateMuteButton();
-});
+if (btnMute) {
+  btnMute.addEventListener('click', () => {
+    audio.setMuted(!audio.isMuted());
+    updateMuteButton();
+  });
+}
 
-btnViewHero.addEventListener('click', () => {
-  if (!cardOnGround && !povReady) return;
-  controls.enabled = true;
-  camera.position.copy(HERO_CAM_POS);
-  controls.target.copy(HERO_TARGET);
-  controls.update();
-});
+if (btnViewHero) {
+  btnViewHero.addEventListener('click', () => {
+    if (!cardOnGround && !povReady) return;
+    controls.enabled = true;
+    camera.position.copy(HERO_CAM_POS);
+    controls.target.copy(HERO_TARGET);
+    controls.update();
+  });
+}
 
 btnReplay.addEventListener('click', replayExperience);
 
