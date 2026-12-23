@@ -1,5 +1,6 @@
-# Private user wishes (never commit to public GitHub!)
+# Private user wishes & live world state (never commit to public GitHub!)
 data/wishes.json
+data/world-state.json
 
 # OS / editor / runtime files
 node_modules/

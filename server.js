@@ -8,6 +8,7 @@ const ROOT_DIR = __dirname;
 const DATA_DIR = path.join(ROOT_DIR, 'data');
 const ORNAMENTS_FILE = path.join(DATA_DIR, 'ornaments.json');
 const WISHES_FILE = path.join(DATA_DIR, 'wishes.json');
+const WORLD_FILE = path.join(DATA_DIR, 'world-state.json');
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -29,8 +30,54 @@ function saveJsonArray(filePath, list, maxLen = 500) {
   } catch {}
 }
 
+function loadWorldState() {
+  try {
+    if (fs.existsSync(WORLD_FILE)) {
+      const w = JSON.parse(fs.readFileSync(WORLD_FILE, 'utf8'));
+      if (w && typeof w === 'object') {
+        return {
+          startedAt: Number(w.startedAt) || Date.now(),
+          treeSnowLevel: Math.max(0, Math.min(1, Number(w.treeSnowLevel) || 0)),
+          lastTickAt: Number(w.lastTickAt) || Date.now(),
+          clears: Array.isArray(w.clears) ? w.clears.slice(-450) : [],
+        };
+      }
+    }
+  } catch {}
+  return {
+    startedAt: Date.now(),
+    treeSnowLevel: 0.15,
+    lastTickAt: Date.now(),
+    clears: [],
+  };
+}
+
 let sharedOrnaments = loadJsonArray(ORNAMENTS_FILE);
 let privateWishes = loadJsonArray(WISHES_FILE);
+const worldState = loadWorldState();
+let worldDirty = false;
+
+function tickWorldState() {
+  const now = Date.now();
+  const dtSec = Math.max(0, (now - worldState.lastTickAt) / 1000);
+  worldState.lastTickAt = now;
+  // Slowly accumulate shared snow on the company Christmas tree over time
+  if (dtSec > 0 && worldState.treeSnowLevel < 1) {
+    worldState.treeSnowLevel = Math.min(1, worldState.treeSnowLevel + dtSec * 0.012);
+    worldDirty = true;
+  }
+}
+
+setInterval(() => {
+  tickWorldState();
+  if (worldDirty) {
+    worldDirty = false;
+    try {
+      fs.writeFileSync(WORLD_FILE, JSON.stringify(worldState), 'utf8');
+    } catch {}
+  }
+}, 8000);
+
 const clients = new Map(); // id -> { res, player }
 
 function escapeHtml(str) {
@@ -98,12 +145,19 @@ const server = http.createServer((req, res) => {
     const player = { id, name, color, tool, x: 0, y: -10, z: 5, clearing: false };
     clients.set(id, { res, player });
 
-    // Send initial state to new client
+    // Send full synchronized world state to newly joined client
+    tickWorldState();
+    const globalSnowAge = Math.max(0, (Date.now() - worldState.startedAt) / 1000);
     sendSSE(res, 'init', {
       id,
       onlineCount: clients.size,
       players: getPlayersSnapshot().filter((p) => p.id !== id),
       ornaments: sharedOrnaments,
+      world: {
+        globalSnowAge,
+        treeSnowLevel: worldState.treeSnowLevel,
+        clears: worldState.clears,
+      },
     });
 
     // Notify everyone else
@@ -150,21 +204,28 @@ const server = http.createServer((req, res) => {
             broadcast('cursor', entry.player, id);
           }
         } else if (msg.type === 'clear') {
-          broadcast(
-            'clear',
-            {
-              id,
-              wx: Number(msg.wx) || 0,
-              wy: Number(msg.wy) || 0.2,
-              wz: Number(msg.wz) || 0,
-              radius: Math.min(2.2, Math.max(0.2, Number(msg.radius) || 0.9)),
-              strength: Math.min(1.0, Math.max(0.1, Number(msg.strength) || 0.8)),
-              surfIdx: msg.surfIdx === null || msg.surfIdx === undefined ? null : Number(msg.surfIdx),
-            },
-            id
-          );
+          const stroke = {
+            id,
+            wx: Number(msg.wx) || 0,
+            wy: Number(msg.wy) || 0.2,
+            wz: Number(msg.wz) || 0,
+            radius: Math.min(2.2, Math.max(0.2, Number(msg.radius) || 0.9)),
+            strength: Math.min(1.0, Math.max(0.1, Number(msg.strength) || 0.8)),
+            surfIdx: msg.surfIdx === null || msg.surfIdx === undefined ? null : Number(msg.surfIdx),
+            ts: Date.now(),
+          };
+          worldState.clears.push(stroke);
+          if (worldState.clears.length > 450) {
+            worldState.clears = worldState.clears.slice(-450);
+          }
+          worldDirty = true;
+          broadcast('clear', stroke, id);
         } else if (msg.type === 'brush_tree') {
-          broadcast('brush_tree', { id, amount: Math.min(1, Math.max(0.05, Number(msg.amount) || 0.35)) }, id);
+          tickWorldState();
+          const amount = Math.min(1, Math.max(0.05, Number(msg.amount) || 0.35));
+          worldState.treeSnowLevel = Math.max(0, worldState.treeSnowLevel - amount);
+          worldDirty = true;
+          broadcast('brush_tree', { id, amount, treeSnowLevel: worldState.treeSnowLevel }, id);
         } else if (msg.type === 'ornament' && msg.item) {
           const item = {
             type: String(msg.item.type || 'star').slice(0, 24),

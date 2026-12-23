@@ -352,6 +352,9 @@ export function createSnowClearGame({
         if (Array.isArray(data.ornaments) && onRemoteOrnament) {
           onRemoteOrnament(null, data.ornaments);
         }
+        if (data.world && fx?.hydrateWorldState) {
+          fx.hydrateWorldState(data.world);
+        }
       });
       es.addEventListener('join', (ev) => {
         const data = JSON.parse(ev.data || '{}');
@@ -376,7 +379,13 @@ export function createSnowClearGame({
       });
       es.addEventListener('brush_tree', (ev) => {
         const d = JSON.parse(ev.data || '{}');
-        brushCompanyTree(d.amount || 0.32, false);
+        if (typeof d.treeSnowLevel === 'number' && christmasTreeObj?.userData?.setTreeSnowLevel) {
+          christmasTreeObj.userData.setTreeSnowLevel(d.treeSnowLevel);
+          christmasTreeObj.userData.shakeTimer = 0.35;
+          if (fx?.spawnSnowSpray) fx.spawnSnowSpray(-0.95, 1.85, 3.02, 16);
+        } else {
+          brushCompanyTree(d.amount || 0.32, false);
+        }
       });
       es.addEventListener('ornament', (ev) => {
         const d = JSON.parse(ev.data || '{}');

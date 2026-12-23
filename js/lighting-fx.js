@@ -911,6 +911,38 @@ export function createLightingAndFX(THREE, scene, renderer) {
         return clearedAmount;
       },
 
+      hydrateFill(fillFrac) {
+        const f = Math.max(0, Math.min(1, fillFrac));
+        if (f <= 0.01) return;
+        // Fill alphaMap uniformly with soft edge fade matching global snow age
+        alphaCtx.save();
+        alphaCtx.globalCompositeOperation = 'source-over';
+        alphaCtx.globalAlpha = Math.min(1, 0.28 + f * 0.72);
+        alphaCtx.fillStyle = '#ffffff';
+        const padX = Math.max(2, (edgeMargin / width) * canvasW * 0.65);
+        const padY = Math.max(2, (edgeMargin / depth) * canvasH * 0.65);
+        alphaCtx.fillRect(padX, padY, Math.max(1, canvasW - padX * 2), Math.max(1, canvasH - padY * 2));
+        alphaCtx.restore();
+
+        // Fill heightfield proportionally (keeping outer perimeter flush)
+        for (let iz = 1; iz < segZ; iz++) {
+          for (let ix = 1; ix < segX; ix++) {
+            const vxW = xMin + (ix / segX) * width;
+            const vzW = zMin + (iz / segZ) * depth;
+            if (skipFn && skipFn(vxW, vzW)) continue;
+            const distEdge = Math.min(vxW - xMin, xMax - vxW, vzW - zMin, zMax - vzW);
+            const edgeFade = Math.min(1, distEdge / edgeMargin);
+            const cap = maxHeightFn ? maxHeightFn(vxW, vzW) : maxHeight;
+            const idx = iz * stride + ix;
+            const h = cap * f * edgeFade;
+            heightGrid[idx] = h;
+            posAttr.setY(idx, h);
+          }
+        }
+        mesh.visible = true;
+        surface.dirty = true;
+      },
+
       syncGPU(recomputeNormals = false) {
         if (!surface.dirty) return;
         alphaTex.needsUpdate = true;
@@ -1572,6 +1604,26 @@ export function createLightingAndFX(THREE, scene, renderer) {
     hasLastCard = false;
   }
 
+  function hydrateWorldState({ globalSnowAge = 0, clears = [], treeSnowLevel = 0 } = {}) {
+    // 1. Pre-fill all snow surfaces to match shared server snow age (reaches ~90% fullness over 180s)
+    const fillFrac = Math.min(0.92, globalSnowAge / 180);
+    for (let s = 0; s < snowSurfaces.length; s++) {
+      snowSurfaces[s].hydrateFill(fillFrac);
+    }
+    // 2. Replay all shared snow-clearing strokes from teammates
+    for (let i = 0; i < clears.length; i++) {
+      const c = clears[i];
+      clearSnowAt(c.wx, c.wz, c.radius, c.strength, c.surfIdx);
+    }
+    for (let s = 0; s < snowSurfaces.length; s++) {
+      snowSurfaces[s].syncGPU(true);
+    }
+    // 3. Sync company Christmas tree snow level
+    if (companyTreeRef && companyTreeRef.userData?.setTreeSnowLevel) {
+      companyTreeRef.userData.setTreeSnowLevel(treeSnowLevel);
+    }
+  }
+
   return {
     update,
     triggerCelebrationFireworks,
@@ -1580,6 +1632,7 @@ export function createLightingAndFX(THREE, scene, renderer) {
     clearSnowAt,
     spawnSnowSpray,
     setCompanyTree,
+    hydrateWorldState,
     lights: { hemiLight, moonRimLight, warmKeyLight, fireworkLight },
     moonGroup
   };
