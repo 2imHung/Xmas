@@ -106,15 +106,21 @@ const MIME_TYPES = {
 };
 
 function sendSSE(res, event, data) {
+  if (!res || res.writableEnded || res.destroyed) return;
   try {
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   } catch {}
 }
 
 function broadcast(event, data, excludeId = null) {
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const [cid, entry] of clients.entries()) {
     if (cid === excludeId) continue;
-    sendSSE(entry.res, event, data);
+    const res = entry.res;
+    if (!res || res.writableEnded || res.destroyed) continue;
+    try {
+      res.write(payload);
+    } catch {}
   }
 }
 

@@ -428,9 +428,18 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   }
   rebuildLocalAvatar();
 
+  function disposeBadge(badge) {
+    if (!badge) return;
+    if (badge.material?.map) badge.material.map.dispose();
+    if (badge.material) badge.material.dispose();
+  }
+
   function refreshLocalBadge() {
     if (!localAvatar) return;
-    if (localBadge) localAvatar.remove(localBadge);
+    if (localBadge) {
+      localAvatar.remove(localBadge);
+      disposeBadge(localBadge);
+    }
     localBadge = createAvatarBadge(THREE, net.getPlayerName(), hp, dead);
     localBadge.visible = false;
     localAvatar.add(localBadge);
@@ -479,6 +488,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         entry.dead = !!av.dead;
         entry.name = name;
         entry.mesh.remove(entry.badge);
+        disposeBadge(entry.badge);
         entry.badge = createAvatarBadge(THREE, name, entry.hp, entry.dead);
         entry.mesh.add(entry.badge);
       }
@@ -569,6 +579,10 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   });
 
   function spawnSnowball({ ownerId, ownerName, sx, sy, sz, vx, vy, vz }) {
+    if (snowballs.length >= 60) {
+      const oldest = snowballs.shift();
+      if (oldest) scene.remove(oldest.mesh);
+    }
     const mesh = new THREE.Mesh(snowballGeo, snowballMat);
     mesh.position.set(sx, sy, sz);
     scene.add(mesh);
@@ -751,7 +765,7 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
   let lastAvatarSend = 0;
   function sendAvatarState(force = false) {
     const now = performance.now();
-    if (!force && now - lastAvatarSend < 75) return;
+    if (!force && now - lastAvatarSend < 110) return;
     lastAvatarSend = now;
     net.postAction({
       type: 'avatar_move',
