@@ -746,13 +746,17 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     },
     { capture: true }
   );
-  window.addEventListener('mousemove', (e) => {
-    if (!playMode || !pointerLocked) return;
-    const sens = aimingADS ? 0.0016 : 0.0024;
-    camYaw -= (e.movementX || 0) * sens;
-    const minP = viewMode === 'first' ? -0.68 : -0.35;
-    const maxP = viewMode === 'first' ? 0.68 : 0.85;
-    camPitch = Math.max(minP, Math.min(maxP, camPitch + (e.movementY || 0) * sens));
+  document.addEventListener('mousemove', (e) => {
+    if (!playMode) return;
+    const locked = document.pointerLockElement === renderer.domElement;
+    if (!locked) return;
+    const mx = e.movementX || 0;
+    const my = e.movementY || 0;
+    // Ignore Chrome/Windows occasional pointer-lock spike glitch
+    if (Math.abs(mx) > 280 || Math.abs(my) > 280) return;
+    const sens = aimingADS ? 0.0017 : 0.0026;
+    camYaw -= mx * sens;
+    camPitch = Math.max(-0.72, Math.min(0.72, camPitch + my * sens));
   });
   window.addEventListener('pointerup', (e) => {
     if (e.button === 2) aimingADS = false;
@@ -808,6 +812,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
     aimingADS = false;
     if (!playMode && document.pointerLockElement === renderer.domElement && document.exitPointerLock) {
       document.exitPointerLock();
+    } else if (playMode && renderer.domElement.requestPointerLock) {
+      try { renderer.domElement.requestPointerLock(); } catch {}
     }
     if (controls) {
       if (playMode) {
