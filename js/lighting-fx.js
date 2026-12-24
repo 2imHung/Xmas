@@ -1000,33 +1000,33 @@ export function createLightingAndFX(THREE, scene, renderer) {
     return surface;
   }
 
-  // 1. Road snowfield (expanded wide 64x34m playground & deeper thick snow!)
+  // 1. Road snowfield (huge 120x60m winter playground & deep thick snow!)
   createOrganicSnowSurface({
-    width: 64.0,
-    depth: 34.0,
-    xMin: -32.0,
-    xMax: 32.0,
+    width: 120.0,
+    depth: 60.0,
+    xMin: -60.0,
+    xMax: 60.0,
     zMin: 7.4,
-    zMax: 41.4,
+    zMax: 67.4,
     baseY: 0.008,
-    segX: 72,
-    segZ: 42,
+    segX: 96,
+    segZ: 56,
     canvasW: 384,
     canvasH: 192,
     edgeMargin: 0.55,
     maxHeight: 1.32
   });
 
-  // 2. Sidewalk + Lower Porch snowfield — expanded width & thick snow up to step level
+  // 2. Sidewalk + Lower Porch snowfield — expanded 120m width & thick snow up to step level
   createOrganicSnowSurface({
-    width: 64.0,
+    width: 120.0,
     depth: 4.75,
-    xMin: -32.0,
-    xMax: 32.0,
+    xMin: -60.0,
+    xMax: 60.0,
     zMin: 2.55,
     zMax: 7.30,
     baseY: 0.168,
-    segX: 72,
+    segX: 96,
     segZ: 14,
     canvasW: 384,
     canvasH: 96,

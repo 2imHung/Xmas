@@ -643,10 +643,10 @@ export function createSnowClearGame({
         const panSpeed = 9.5 * dt;
         const dx = (panFwd.x * fwd + panRight.x * side) * panSpeed;
         const dz = (panFwd.z * fwd + panRight.z * side) * panSpeed;
-        camera.position.x = Math.max(-32, Math.min(32, camera.position.x + dx));
-        camera.position.z = Math.max(0.5, Math.min(34, camera.position.z + dz));
-        controls.target.x = Math.max(-28, Math.min(28, controls.target.x + dx));
-        controls.target.z = Math.max(-4, Math.min(28, controls.target.z + dz));
+        camera.position.x = Math.max(-58, Math.min(58, camera.position.x + dx));
+        camera.position.z = Math.max(0.5, Math.min(64, camera.position.z + dz));
+        controls.target.x = Math.max(-55, Math.min(55, controls.target.x + dx));
+        controls.target.z = Math.max(-4, Math.min(60, controls.target.z + dz));
       }
     }
 
