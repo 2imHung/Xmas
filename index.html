@@ -869,16 +869,29 @@
       <!-- Christmas Wish Input -->
       <section class="wish-section" aria-label="Điều ước Giáng Sinh">
         <div class="wish-title">✨ Điều ước Giáng Sinh của bạn</div>
-        <form class="wish-form" id="wish-form">
+        <form class="wish-form" id="wish-form" style="flex-direction:column;gap:8px;">
           <input
             class="wish-input"
-            id="wish-input"
+            id="wish-name-input"
             type="text"
-            maxlength="180"
-            placeholder="Viết điều ước năm mới của bạn tại đây..."
+            maxlength="40"
+            required
+            placeholder="Tên của bạn (bắt buộc)..."
             autocomplete="off"
           />
-          <button class="wish-submit" id="btn-send-wish" type="submit">Gửi điều ước ✨</button>
+          <div id="wish-name-error" style="display:none;color:#fde047;font-size:0.78rem;font-weight:700;margin-top:-4px;">⚠️ Vui lòng nhập tên của bạn trước khi gửi điều ước!</div>
+          <div style="display:flex;gap:8px;">
+            <input
+              class="wish-input"
+              id="wish-input"
+              type="text"
+              maxlength="180"
+              required
+              placeholder="Viết điều ước năm mới của bạn tại đây..."
+              autocomplete="off"
+            />
+            <button class="wish-submit" id="btn-send-wish" type="submit">Gửi điều ước ✨</button>
+          </div>
         </form>
         <div class="wish-display" id="wish-display">
           <div class="wish-display-text" id="wish-display-text"></div>
@@ -958,7 +971,7 @@
         });
       }
     } else {
-      import('./js/main.js?v=20261224c');
+      import('./js/main.js?v=20261224d');
     }
   </script>
 </body>

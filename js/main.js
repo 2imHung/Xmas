@@ -31,6 +31,8 @@ const btnMute = document.getElementById('btn-mute');
 const btnViewHero = document.getElementById('btn-view-hero');
 const btnReplay = document.getElementById('btn-replay');
 const wishForm = document.getElementById('wish-form');
+const wishNameInput = document.getElementById('wish-name-input');
+const wishNameError = document.getElementById('wish-name-error');
 const wishInput = document.getElementById('wish-input');
 const wishDisplay = document.getElementById('wish-display');
 const wishDisplayText = document.getElementById('wish-display-text');
@@ -341,22 +343,42 @@ try {
   }
 } catch {}
 
-// Wish form inside the greeting modal
+// Wish form inside the greeting modal (name is required!)
+if (wishNameInput) {
+  try {
+    const savedName = localStorage.getItem('tm_player_name') || '';
+    if (savedName && !savedName.startsWith('TM-')) wishNameInput.value = savedName;
+  } catch {}
+  wishNameInput.addEventListener('input', () => {
+    if (wishNameError) wishNameError.style.display = 'none';
+  });
+}
 if (wishForm) {
   wishForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    const senderName = (wishNameInput?.value || '').trim().slice(0, 40);
+    if (!senderName) {
+      if (wishNameError) wishNameError.style.display = 'block';
+      wishNameInput?.focus();
+      return;
+    }
     const text = (wishInput?.value || '').trim();
-    if (!text) return;
-    if (wishDisplayText) wishDisplayText.textContent = `“${text}”`;
+    if (!text) {
+      wishInput?.focus();
+      return;
+    }
+    if (wishNameError) wishNameError.style.display = 'none';
+    try { localStorage.setItem('tm_player_name', senderName); } catch {}
+    if (wishDisplayText) wishDisplayText.textContent = `“${text}” — ${senderName}`;
     if (wishDisplay) wishDisplay.classList.add('visible');
     if (wishInput) wishInput.value = '';
-    // Save wish privately to server (admin-only viewable at /admin/wishes)
+    // Save wish privately to server with sender's real name (admin-only viewable at /admin/wishes)
     fetch('/api/wish', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         wish: text,
-        name: (() => { try { return localStorage.getItem('tm_player_name') || ''; } catch { return ''; } })(),
+        name: senderName,
       }),
     }).catch(() => {});
     triggerFireworksAndAudio();
