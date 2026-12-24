@@ -1000,38 +1000,38 @@ export function createLightingAndFX(THREE, scene, renderer) {
     return surface;
   }
 
-  // 1. Road snowfield (accumulates deep up to step level y ≈ 1.05!)
+  // 1. Road snowfield (expanded wide 64x34m playground & deeper thick snow!)
   createOrganicSnowSurface({
-    width: 46.0,
-    depth: 27.8,
-    xMin: -23.0,
-    xMax: 23.0,
+    width: 64.0,
+    depth: 34.0,
+    xMin: -32.0,
+    xMax: 32.0,
     zMin: 7.4,
-    zMax: 35.2,
+    zMax: 41.4,
     baseY: 0.008,
-    segX: 64,
-    segZ: 36,
+    segX: 72,
+    segZ: 42,
     canvasW: 384,
     canvasH: 192,
     edgeMargin: 0.55,
-    maxHeight: 1.04
+    maxHeight: 1.32
   });
 
-  // 2. Sidewalk + Lower Porch snowfield — builds up right to the top of the granite steps (y ≈ 1.05)
+  // 2. Sidewalk + Lower Porch snowfield — expanded width & thick snow up to step level
   createOrganicSnowSurface({
-    width: 38.0,
+    width: 64.0,
     depth: 4.75,
-    xMin: -19.0,
-    xMax: 19.0,
+    xMin: -32.0,
+    xMax: 32.0,
     zMin: 2.55,
     zMax: 7.30,
     baseY: 0.168,
-    segX: 64,
+    segX: 72,
     segZ: 14,
     canvasW: 384,
     canvasH: 96,
     edgeMargin: 0.34,
-    maxHeight: 0.88,
+    maxHeight: 1.05,
     maxHeightFn(wx, wz) {
       // Keep porch steps & right-side entrance neat up to top step level (0.168 + 0.88 = 1.048)
       if (Math.abs(wx) <= 2.35 && wz < 3.55) return 0.78;

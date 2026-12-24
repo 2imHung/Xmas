@@ -9,10 +9,10 @@ import { STORYBOARD, INTERNAL_GREETING } from './storyboard.js';
 import { createTargetMediaEnvironment } from './building.js';
 import { createSantaAndCard } from './santa-sleigh.js';
 import { createAnimator } from './animation.js';
-import { createLightingAndFX } from './lighting-fx.js';
+import { createLightingAndFX } from './lighting-fx.js?v=20261224a';
 import { createPostProcessing, createSoundEngine } from './post-audio.js';
-import { createSnowClearGame } from './snow-game.js?v=20261223q';
-import { createWinterPlayground } from './winter-game.js?v=20261223q';
+import { createSnowClearGame } from './snow-game.js?v=20261224a';
+import { createWinterPlayground } from './winter-game.js?v=20261224a';
 
 // ============================================================================
 // DOM Elements & Internal Staff Greeting Hydration

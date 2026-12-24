@@ -950,8 +950,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
           }
         }
 
-        localPos.x = Math.max(-18.0, Math.min(18.0, localPos.x + localVel.x * dt));
-        localPos.z = Math.max(3.2, Math.min(20.0, localPos.z + localVel.z * dt));
+        localPos.x = Math.max(-29.0, Math.min(29.0, localPos.x + localVel.x * dt));
+        localPos.z = Math.max(3.2, Math.min(37.5, localPos.z + localVel.z * dt));
         const snowY = Math.max(0.16, fx?.sampleSnowHeightAt?.(localPos.x, localPos.z) || 0.16);
         localPos.y = snowY + jumpOffset;
 
