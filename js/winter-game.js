@@ -909,8 +909,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         let moveZ = fwdZ * inputFwd + rightZ * inputRight;
 
         const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
-        const maxSpeed = onSled ? (sprinting ? 10.2 : 8.2) : (sprinting ? 6.4 : 4.5);
-        const accelRate = onSled ? 5.2 : 14.0;
+        const maxSpeed = onSled ? (sprinting ? 15.5 : 8.5) : (sprinting ? 9.2 : 4.8);
+        const accelRate = onSled ? 6.5 : 15.0;
         const dampRate = onSled ? 2.4 : 11.0;
         const turnRate = onSled ? 7.5 : 15.0;
 
@@ -958,8 +958,8 @@ export function createWinterPlayground({ THREE, scene, camera, renderer, control
         localAvatar.position.copy(localPos);
         localAvatar.rotation.y = localRotY;
 
-        // Smooth 1st-Person FPS Camera + ADS right-click FOV zoom
-        const targetFov = aimingADS ? 30 : 44;
+        // Smooth 1st-Person FPS Camera + ADS right-click FOV zoom + Sprint speed FOV rush
+        const targetFov = aimingADS ? 30 : (sprinting && (inputFwd !== 0 || inputRight !== 0) ? 52 : 44);
         if (Math.abs(camera.fov - targetFov) > 0.05) {
           camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-14 * dt));
           camera.updateProjectionMatrix();
